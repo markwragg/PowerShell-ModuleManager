@@ -685,6 +685,21 @@ Describe 'Terminal UI actions' {
         }
     }
 
+    It 'Counts copies of the newest version in other scopes as one version, not as old versions' {
+        $s = New-TestState
+        InModuleScope ModuleManager -Parameters @{ S = $s } {
+            Mock Uninstall-ManagedModule { }
+            $gamma = $S.Rows | Where-Object Name -EQ 'MMGamma'
+            $copy = @($gamma.Info.Installations)[0].PSObject.Copy()
+            $copy.ModuleBase = '/elsewhere/MMGamma/3.0.0'
+            $copy.Scope = 'AllUsers'
+            $gamma.Info = [pscustomobject]@{ Key = $gamma.Info.Key; VersionCount = 2; Installations = @(@($gamma.Info.Installations)[0], $copy) }
+            Request-MMTuiRemoveOld $S @($gamma)
+            $S.Message | Should -Match 'only one version'
+            $S.Confirm | Should -BeNullOrEmpty
+        }
+    }
+
     It 'Keeps versions selected across modules, and uninstalls them together' {
         Add-FakeFamily
         try {

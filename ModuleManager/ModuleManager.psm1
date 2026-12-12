@@ -1,11 +1,11 @@
 $Public = @( Get-ChildItem -Path "$PSScriptRoot\Public\*.ps1" -Recurse )
 $Private = @( Get-ChildItem -Path "$PSScriptRoot\Private\*.ps1" -Recurse )
 
-@($Public + $Private) | ForEach-Object {
+foreach ($File in @($Public + $Private)) {
     Try {
-        . $_.FullName
+        . $File.FullName
     }
     Catch {
-        Write-Error -Message "Failed to import function $($_.FullName): $_"
+        Write-Error -Message "Failed to import function $($File.FullName): $_"
     }
 }

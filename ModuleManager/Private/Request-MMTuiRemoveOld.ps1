@@ -9,10 +9,16 @@ function Request-MMTuiRemoveOld {
     #>
     param([hashtable]$State, [object[]]$Rows)
     if (Test-MMTuiBusy $State) { return }
-    $rows = @($Rows | Where-Object { $_.Info.VersionCount -gt 1 })
+    # The newest version of each is kept (with its copies in other scopes), so only older versions
+    # that are loaded matter.
+    $oldOf = @{}
+    foreach ($r in @($Rows | Where-Object { $_.Info.VersionCount -gt 1 })) {
+        $o = @(Select-MMOldInstallation -Installation @($r.Info.Installations) -Keep 1)
+        if ($o.Count) { $oldOf[$r.Info.Key] = $o }
+    }
+    $rows = @($Rows | Where-Object { $oldOf.ContainsKey($_.Info.Key) })
     if (-not $rows) { Set-MMTuiMessage $State 'Nothing to remove: only one version installed.' 'Yellow'; return }
-    # The newest version of each is kept, so only older versions that are loaded matter.
-    $old = @(foreach ($r in $rows) { @($r.Info.Installations) | Select-Object -Skip 1 })
+    $old = @(foreach ($r in $rows) { $oldOf[$r.Info.Key] })
     # Remotely, "loaded" means loaded in ModuleManager's own session there, which this UI can't unload.
     $assemblies = @()
     if (-not $State.Remote) { $assemblies = @(Get-MMLoadedAssemblyPath) }

@@ -20,6 +20,16 @@ Describe 'Uninstall-ManagedModule' {
         (Get-ManagedModule MMAlpha).Versions | Should -Be @('2.0.0-beta1', '1.1.0', '0.9')
     }
 
+    It 'Removes each of several piped versions, and reports a path that is not installed' {
+        $paths = @(Get-ManagedModuleLocation MMAlpha | Where-Object Version -Like '1.*' | ForEach-Object ModuleBase)
+        $paths += Join-Path $script:UserRoot 'NotThere'
+        $removed = @($paths | ForEach-Object { [pscustomobject]@{ ModuleBase = $_ } } |
+                Uninstall-ManagedModule -Confirm:$false -PassThru -ErrorVariable err -ErrorAction SilentlyContinue)
+        @($removed | ForEach-Object { $_.Version } | Sort-Object) | Should -Be @('1.0.0', '1.1.0')
+        @($err | Where-Object { $_.FullyQualifiedErrorId -like 'ModuleManager.NotFound*' }).Count | Should -Be 1
+        (Get-ManagedModule MMAlpha).Versions | Should -Be @('2.0.0-beta1', '0.9')
+    }
+
     It 'Removes all versions when piped Get-ManagedModule output' {
         Get-ManagedModule MMAlpha | Uninstall-ManagedModule -Confirm:$false
         Get-ManagedModule MMAlpha | Should -BeNullOrEmpty
