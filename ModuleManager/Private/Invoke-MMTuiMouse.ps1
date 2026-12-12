@@ -116,10 +116,14 @@ function Invoke-MMTuiMouse {
     if ($y -eq $layout.HeaderY) {
         $hit = @($layout.SortColumns | Where-Object { $x -ge $_.Start -and $x -lt $_.End }) | Select-Object -First 1
         if ($hit) {
-            # Ascending first; the sorted column's header again reverses it.
+            # Ascending first; the sorted column's header again reverses it. Sorted is as the list is
+            # shown, which is Name while a chosen Reclaimable sort's column is hidden (see Get-MMTuiSort).
             $sort = [array]::IndexOf($State.Sorts, $hit.Sort)
-            if ($sort -eq $State.Sort) { $State.SortDescending = -not $State.SortDescending }
-            else { $State.Sort = $sort; $State.SortDescending = $false }
+            $shown = Get-MMTuiSort $State
+            $descending = $false
+            if ($sort -eq $shown.Index) { $descending = -not $shown.Descending }
+            $State.Sort = $sort
+            $State.SortDescending = $descending
         }
         return
     }

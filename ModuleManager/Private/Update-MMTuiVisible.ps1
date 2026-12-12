@@ -13,20 +13,23 @@ function Update-MMTuiVisible {
         ran: the rows, their statuses (see Update-MMTuiStatus), the view, sort and its direction, grouping, expanded
         families, filter, whether the Reclaimable column shows and whether it's worked out. That's most key presses (moving the cursor, selecting), and sorting
         takes a while with many modules.
+
+        -Width is the screen width the list will be drawn at, which decides whether the Reclaimable
+        column shows (see Get-MMTuiSort); it defaults to the width of the last frame drawn.
     #>
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Changes only the in-memory state of the terminal UI or an in-memory object, not system state.')]
-    param([hashtable]$State, [switch]$IfChanged)
+    param([hashtable]$State, [switch]$IfChanged, [int]$Width = $State.Width)
 
-    # Reclaimable is only a sort while its column is showing (see Test-MMTuiReclaimShown); otherwise
-    # it's back to Name.
-    $reclaimShown = Test-MMTuiReclaimShown $State
-    if ($State.Sorts[$State.Sort] -eq 'Reclaimable' -and -not $reclaimShown) { $State.Sort = 0; $State.SortDescending = $false }
+    # Reclaimable is only the sort while its column shows; otherwise the list is by name, until it
+    # shows again (see Get-MMTuiSort).
+    $reclaimShown = Test-MMTuiReclaimShown $State $Width
+    $sort = Get-MMTuiSort $State $Width
     $reclaimDone = $false
     if ($State.Reclaim) { $reclaimDone = $State.Reclaim.Done }
 
     # The filter goes last, as it can contain any character. Sorting by Reclaimable is done again
     # once it's all worked out.
-    $key = "$($State.View)|$($State.Sort)|$($State.SortDescending)|$reclaimShown|$reclaimDone|$($State.InScope)|$($State.Group)|$($State.StatusVersion)|$([string]::Join('/', [string[]]@($State.Expanded.Keys)))|$($State.Filter)"
+    $key = "$($State.View)|$($sort.Index)|$($sort.Descending)|$reclaimShown|$reclaimDone|$($State.InScope)|$($State.Group)|$($State.StatusVersion)|$([string]::Join('/', [string[]]@($State.Expanded.Keys)))|$($State.Filter)"
     $last = $State.VisibleKey
     if ($IfChanged -and $last -and [object]::ReferenceEquals($last.Rows, $State.Rows) -and $last.Key -ceq $key) { return }
     $State.VisibleKey = @{ Rows = $State.Rows; Key = $key }
@@ -86,11 +89,11 @@ function Update-MMTuiVisible {
         }
         $s
     }
-    $sortName = $State.Sorts[$State.Sort]
+    $sortName = $sort.Name
     # The sorted column goes the way its header shows; ties are by name, A to Z. Key last, so
     # different modules of the same name keep the same order (the main one first, see
     # Group-MMInstallation): Sort-Object in Windows PowerShell doesn't keep the order of ties.
-    $down = [bool]$State.SortDescending
+    $down = $sort.Descending
     $byName = @{ Expression = 'Name'; Descending = $false }
     $byKey = @{ Expression = 'Key'; Descending = $false }
     $sortRows = {

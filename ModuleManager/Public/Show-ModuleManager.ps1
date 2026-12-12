@@ -158,7 +158,7 @@ function Show-ModuleManager {
         ascending unless -Descending is used. Press S to change it, or click a column's header (click
         it again to reverse it). Reclaimable (the space removing old versions would free) only
         applies in the Multiple versions view, when the screen is at least 100 characters wide;
-        otherwise it's Name.
+        otherwise the list is by name, until you go back to that view or widen the screen.
 
         Ascending is A to Z, fewest versions or least space first, and most urgent status first
         (updates available, then failed lookups, then unlisted modules, and so on).
@@ -407,8 +407,9 @@ function Show-ModuleManager {
                 $size = Get-MMConsoleSize
                 if ($size.Width -ne $state.Width -or $size.Height -ne $state.Height) {
                     $dirty = $true
-                    # Narrowing the screen can hide the Reclaimable column, which then can't be the sort.
-                    if ($state.Sorts[$state.Sort] -eq 'Reclaimable' -and -not (Test-MMTuiReclaimShown $state $size.Width)) { $state.Sort = 0; $state.SortDescending = $false; Update-MMTuiVisible $state }
+                    # Narrowing the screen can hide the Reclaimable column, so a Reclaimable sort
+                    # shows by name until it's wide enough again (see Get-MMTuiSort).
+                    Update-MMTuiVisible $state -IfChanged -Width $size.Width
                 }
                 if ($dirty) { Write-MMTuiFrame $state; $dirty = $false }
 

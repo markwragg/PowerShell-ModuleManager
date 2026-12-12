@@ -21,9 +21,10 @@ function Add-MMTuiListLines {
     # The sorted column's header has an arrow for its direction, after its name. Right-aligned
     # headers keep the space after them: # moves left to make room, and Reclaimable has room for
     # a space before it too.
-    $sorted = $State.Sorts[$State.Sort]
+    $sort = Get-MMTuiSort $State $Width
+    $sorted = $sort.Name
     $arrow = $script:MMSortGlyph.Ascending
-    if ($State.SortDescending) { $arrow = $script:MMSortGlyph.Descending }
+    if ($sort.Descending) { $arrow = $script:MMSortGlyph.Descending }
     $label = { param([string]$Text, [string]$Sort) if ($Sort -eq $sorted) { "$Text $arrow" } else { $Text } }
     $after = { param([string]$Sort) if ($Sort -eq $sorted) { $arrow } else { ' ' } }
     $header = @(
