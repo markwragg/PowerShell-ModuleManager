@@ -14,12 +14,13 @@ function Add-MMTuiListLines {
     $reclaim = Test-MMTuiReclaimShown $State $Width
     $cols = [ordered]@{ Sel = 4; Name = 0; Installed = 16; Latest = 16; Count = 0; Scope = 0; Reclaim = 0; Status = 17 }
     if ($wide) { $cols.Count = 5; $cols.Scope = 13 }
-    if ($reclaim) { $cols.Reclaim = 13 }
+    if ($reclaim) { $cols.Reclaim = 14 }   # 11 for the text, then a space, the sort arrow and a space
     $fixed = 0; foreach ($k in $cols.Keys) { $fixed += $cols[$k] }
     $cols.Name = [Math]::Max(12, $Width - $fixed - 1)
 
     # The sorted column's header has an arrow for its direction, after its name. Right-aligned
-    # headers keep the space after them: # moves left to make room, and Reclaimable has two.
+    # headers keep the space after them: # moves left to make room, and Reclaimable has room for
+    # a space before it too.
     $sorted = $State.Sorts[$State.Sort]
     $arrow = $script:MMSortGlyph.Ascending
     if ($State.SortDescending) { $arrow = $script:MMSortGlyph.Descending }
@@ -37,7 +38,7 @@ function Add-MMTuiListLines {
         $header += , @(((Format-MMCell $count ($cols.Count - 1) -Right) + ' '), 'Header')
         $header += , @((Format-MMCell (& $label 'Scope' 'Scope') $cols.Scope), 'Header')
     }
-    if ($reclaim) { $header += , @(((Format-MMCell 'Reclaimable' ($cols.Reclaim - 2) -Right) + (& $after 'Reclaimable') + ' '), 'Header') }
+    if ($reclaim) { $header += , @(((Format-MMCell 'Reclaimable' ($cols.Reclaim - 3) -Right) + ' ' + (& $after 'Reclaimable') + ' '), 'Header') }
     $header += , @((Format-MMCell (& $label 'Status' 'Status') $cols.Status), 'Header')
 
     # For the mouse (see Invoke-MMTuiMouse): the headers of the columns the list can be sorted by,
@@ -127,7 +128,7 @@ function Add-MMTuiListLines {
         $reclaimText = ''
         if ($reclaim) { $reclaimText = Get-MMTuiReclaimText $State $row }
         $cells = [string[]]@(" $mark", $nameText, $info.Version, $row.Latest, $info.VersionCount, $info.Scope, $statusInfo[0], $reclaimText)
-        $cellWidths = $cols.Sel, $cols.Name, $cols.Installed, $cols.Latest, ($cols.Count - 1), $cols.Scope, $cols.Status, ($cols.Reclaim - 2)
+        $cellWidths = $cols.Sel, $cols.Name, $cols.Installed, $cols.Latest, ($cols.Count - 1), $cols.Scope, $cols.Status, ($cols.Reclaim - 3)
         for ($c = 0; $c -lt $cells.Count; $c++) {
             $cw = $cellWidths[$c]
             if ($cw -le 0) { $cells[$c] = '' }
@@ -150,7 +151,7 @@ function Add-MMTuiListLines {
         if ($reclaim) {
             $reclaimStyle = $null
             if ($reclaimText -eq '...') { $reclaimStyle = 'Dim' }
-            $segs += , @(($cells[7] + '  '), $reclaimStyle)
+            $segs += , @(($cells[7] + '   '), $reclaimStyle)
         }
         $segs += , @($cells[6], $statusInfo[1])
         $base = ''

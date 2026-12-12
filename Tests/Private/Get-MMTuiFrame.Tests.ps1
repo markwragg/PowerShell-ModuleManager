@@ -380,7 +380,7 @@ Describe 'Get-MMTuiFrame' {
                 $bytes | Should -Be @($bytes | Sort-Object -Descending)
                 $s.Visible[0].Name | Should -Be 'MMAlpha'
                 ((((Get-MMTuiFrame $s 120 25) -split "`r`n")[1]) -replace "$([char]27)\[[0-9;?]*[a-zA-Z]", '') |
-                    Should -Match "Reclaimable$([regex]::Escape($script:MMSortGlyph.Descending))"
+                    Should -Match "Reclaimable $([regex]::Escape($script:MMSortGlyph.Descending)) Status"
 
                 # Leaving the view, or a screen too narrow for the column, goes back to Name, ascending.
                 $s.View = 0
