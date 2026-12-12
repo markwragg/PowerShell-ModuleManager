@@ -8,14 +8,14 @@ Opens an interactive terminal UI for browsing, updating and uninstalling modules
 ### Local (Default)
 ```
 Show-ModuleManager [[-Name] <String[]>] [-Scope <String[]>] [-IncludeSystem] [-IncludePrerelease]
- [-Repository <String>] [-NoUpdateCheck] [-NoMouse] [-NoGroup] [-View <String>] [-Sort <String>]
+ [-Repository <String>] [-NoUpdateCheck] [-NoMouse] [-NoGroup] [-View <String>] [-Sort <String>] [-Descending]
  [-ThrottleLimit <Int32>] [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### ComputerName
 ```
 Show-ModuleManager [[-Name] <String[]>] [-Scope <String[]>] [-IncludeSystem] [-IncludePrerelease]
- [-Repository <String>] [-NoUpdateCheck] [-NoMouse] [-NoGroup] [-View <String>] [-Sort <String>]
+ [-Repository <String>] [-NoUpdateCheck] [-NoMouse] [-NoGroup] [-View <String>] [-Sort <String>] [-Descending]
  [-ThrottleLimit <Int32>] -ComputerName <String> [-Credential <PSCredential>] [-ConfigurationName <String>]
  [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
@@ -23,7 +23,7 @@ Show-ModuleManager [[-Name] <String[]>] [-Scope <String[]>] [-IncludeSystem] [-I
 ### Session
 ```
 Show-ModuleManager [[-Name] <String[]>] [-Scope <String[]>] [-IncludeSystem] [-IncludePrerelease]
- [-Repository <String>] [-NoUpdateCheck] [-NoMouse] [-NoGroup] [-View <String>] [-Sort <String>]
+ [-Repository <String>] [-NoUpdateCheck] [-NoMouse] [-NoGroup] [-View <String>] [-Sort <String>] [-Descending]
  [-ThrottleLimit <Int32>] -Session <PSSession> [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm]
  [<CommonParameters>]
 ```
@@ -31,7 +31,7 @@ Show-ModuleManager [[-Name] <String[]>] [-Scope <String[]>] [-IncludeSystem] [-I
 ### Edition
 ```
 Show-ModuleManager [[-Name] <String[]>] [-Scope <String[]>] [-IncludeSystem] [-IncludePrerelease]
- [-Repository <String>] [-NoUpdateCheck] [-NoMouse] [-NoGroup] [-View <String>] [-Sort <String>]
+ [-Repository <String>] [-NoUpdateCheck] [-NoMouse] [-NoGroup] [-View <String>] [-Sort <String>] [-Descending]
  [-ThrottleLimit <Int32>] -Edition <String> [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm]
  [<CommonParameters>]
 ```
@@ -236,13 +236,21 @@ found them), sorted by scope.
 
 ### EXAMPLE 8
 ```
+modman -View MultipleVersions -Sort Reclaimable -Descending
+```
+
+Opens the terminal UI on the modules with more than one version, those whose old versions
+take up the most space first.
+
+### EXAMPLE 9
+```
 modman -WhatIf
 ```
 
 Opens the terminal UI in WhatIf mode, to see what updates and uninstalls would do without
 changing anything.
 
-### EXAMPLE 9
+### EXAMPLE 10
 ```
 modman -Edition Desktop
 ```
@@ -397,12 +405,16 @@ Accept wildcard characters: False
 ```
 
 ### -Sort
-The order the UI opens in: Name (the default), Status, Versions, Scope or Reclaimable.
-Press S
-to change it.
-Reclaimable (the space removing old versions would free, most first) only applies
-in the Multiple versions view, when the screen is at least 100 characters wide; otherwise
-it's Name.
+The order the UI opens in: Name (the default), Status, Versions, Scope or Reclaimable,
+ascending unless -Descending is used.
+Press S to change it, or click a column's header (click
+it again to reverse it).
+Reclaimable (the space removing old versions would free) only
+applies in the Multiple versions view, when the screen is at least 100 characters wide;
+otherwise the list is by name, until you go back to that view or widen the screen.
+
+Ascending is A to Z, fewest versions or least space first, and most urgent status first
+(updates available, then failed lookups, then unlisted modules, and so on).
 
 ```yaml
 Type: String
@@ -412,6 +424,24 @@ Aliases:
 Required: False
 Position: Named
 Default value: Name
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Descending
+Opens the UI sorted in descending order (see -Sort), as if the sorted column's header had
+been clicked again.
+For example, -Sort Reclaimable -Descending shows the modules whose old
+versions take the most space first.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
 Accept pipeline input: False
 Accept wildcard characters: False
 ```

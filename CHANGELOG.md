@@ -1,6 +1,6 @@
 # Change Log
 
-## !Deploy 1.0.0
+## [1.0.0] - 2026-12-12
 
 * [feature] The first stable release. Command names, parameters and output properties won't change in a way that breaks scripts before 2.0.
 * [feature] **Breaking change:** the `Get-ModuleInventory`, `Get-ModuleLocation` and `Get-ModuleUpdate` aliases are removed. Use `Get-ManagedModule`, `Get-ManagedModuleLocation` and `Get-ManagedModuleUpdate`. `Get-ModuleUpdate` is also a command in another PowerShell Gallery module, which the alias hid. `modman` stays.
