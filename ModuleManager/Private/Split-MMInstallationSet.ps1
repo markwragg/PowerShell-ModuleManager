@@ -6,28 +6,32 @@ function Split-MMInstallationSet {
     #>
     param([object[]]$Installation)
 
-    $normal = {
-        param($Text)
-        $g = [guid]::Empty
-        if ([guid]::TryParse([string]$Text, [ref]$g)) { $g.ToString() }
-    }
     $sets = [System.Collections.Generic.List[object]]::new()
     $unknown = [System.Collections.Generic.List[object]]::new()
     $setOf = @{}
 
-    $managed = @($Installation | Where-Object { $_.Repository })
-    if ($managed) {
-        $set = @{ Items = [System.Collections.Generic.List[object]]::new(); Guids = [System.Collections.Generic.List[string]]::new(); Main = $true }
-        foreach ($i in $managed) {
-            $set.Items.Add($i)
-            $g = & $normal $i.Guid
-            if ($g -and -not $set.Guids.Contains($g)) { $set.Guids.Add($g) }
+    # Each version's GUID in one form, or '' for none. (Inline rather than a helper: this runs for
+    # every installed version each time modules are listed.)
+    $guids = [string[]]::new($Installation.Count)
+    $managed = $null
+    for ($n = 0; $n -lt $Installation.Count; $n++) {
+        $i = $Installation[$n]
+        $g = [guid]::Empty
+        $text = ''
+        if ($i.PSObject.Properties['Guid']) { $text = [string]$i.Guid }
+        if ($text -and [guid]::TryParse($text, [ref]$g)) { $guids[$n] = $g.ToString() } else { $guids[$n] = '' }
+        if (-not $i.Repository) { continue }
+        if ($null -eq $managed) {
+            $managed = @{ Items = [System.Collections.Generic.List[object]]::new(); Guids = [System.Collections.Generic.List[string]]::new(); Main = $true }
+            $sets.Add($managed)
         }
-        $sets.Add($set)
+        $managed.Items.Add($i)
+        if ($guids[$n] -and -not $managed.Guids.Contains($guids[$n])) { $managed.Guids.Add($guids[$n]) }
     }
-    foreach ($i in $Installation) {
+    for ($n = 0; $n -lt $Installation.Count; $n++) {
+        $i = $Installation[$n]
         if ($i.Repository) { continue }
-        $g = & $normal $(if ($i.PSObject.Properties['Guid']) { $i.Guid })
+        $g = $guids[$n]
         if (-not $g) { $unknown.Add($i); continue }
         $set = $null
         foreach ($s in $sets) { if ($s.Guids.Contains($g)) { $set = $s; break } }

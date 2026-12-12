@@ -1,11 +1,16 @@
 # Change Log
 
-## !Deploy
+## !Deploy 1.0.0
 
+* [feature] The first stable release. Command names, parameters and output properties won't change in a way that breaks scripts before 2.0.
+* [feature] **Breaking change:** the `Get-ModuleInventory`, `Get-ModuleLocation` and `Get-ModuleUpdate` aliases are removed. Use `Get-ManagedModule`, `Get-ManagedModuleLocation` and `Get-ManagedModuleUpdate`. `Get-ModuleUpdate` is also a command in another PowerShell Gallery module, which the alias hid. `modman` stays.
+* [fix] Modules that Windows installs in the all users module folder, such as `Pester` 3.4.0, `PowerShellGet` 1.0.0.1 and `PackageManagement` 1.0.0.1 in `C:\Program Files\WindowsPowerShell\Modules`, are treated as shipping with Windows (scope `System`), so they're hidden unless you use `-IncludeSystem` or `-Scope System`, and never removed. They used to be removable old versions, so `Uninstall-ManagedModule -OldVersions` (and O in the terminal UI) failed on them every time: they belong to TrustedInstaller, and even administrators can't delete their files. They're recognised by their folder's owner.
+* [fix] With `-WhatIf`, `Uninstall-ManagedModule`, `Move-ManagedModule` and `Update-ManagedModule` say what they would do to a module installed for all users, and that it needs administrator, rather than failing when PowerShell isn't running as administrator.
+* [fix] Listing modules is faster: grouping about 900 installed versions into modules took about a second, and now takes about a third of that, on every `Get-ManagedModule`, `Get-ManagedModuleUpdate` and terminal UI refresh.
 * [fix] `Uninstall-ManagedModule -OldVersions` (and `Update-ManagedModule -RemoveOldVersions`, and O in the terminal UI) no longer removes copies of the newest version installed in another scope. With `Pester` 5.7.1 installed for both the current user and all users, the all users copy used to be removed as an "old version"; copies of the same version now count as one version, so both are kept, and `-Keep 2` keeps every copy of the two newest versions. `Get-ManagedModule -IncludeSize` (`ReclaimableMB`) and the terminal UI's Reclaimable column count the same versions.
 * [fix] Loading the module from source names the file in the error when one of its function files fails to load.
 * [fix] `Uninstall-ManagedModule` and `Move-ManagedModule` find piped versions (such as from `Get-ManagedModuleLocation Az.*`) much faster: 150 piped versions with 600 installed took about 3 seconds to match up, and now take a few milliseconds.
-* [fix] `Get-ManagedModule`, `Get-ModuleUpdate` and the terminal UI see a module's manifest or install record (`PSGetModuleInfo.xml`) edited in place, such as a module you're developing on `PSModulePath`. They used to show what the manifest said when it was first read in the session, until something else in its folder changed.
+* [fix] `Get-ManagedModule`, `Get-ManagedModuleUpdate` and the terminal UI see a module's manifest or install record (`PSGetModuleInfo.xml`) edited in place, such as a module you're developing on `PSModulePath`. They used to show what the manifest said when it was first read in the session, until something else in its folder changed.
 * [fix] Repository lookups are made again, rather than taken from the 30-minute cache, when a module's installed versions have changed since it was looked up, as whether the module or an installed version is **Unlisted** can depend on which versions are installed.
 
 ## [0.13.2] - 2026-11-25

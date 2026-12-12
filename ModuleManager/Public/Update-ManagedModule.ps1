@@ -169,7 +169,9 @@ function Update-ManagedModule {
                     $newest = $u.Installations[0].Scope
                     if ($newest -in 'CurrentUser', 'AllUsers') { $targetScope = $newest } else { $targetScope = 'CurrentUser' }
                 }
-                if ($targetScope -eq 'AllUsers' -and -not $script:MMTuiWhatIf -and -not (Test-MMIsAdmin)) {
+                # With -WhatIf, say it would need administrator rather than failing.
+                $needsAdmin = $targetScope -eq 'AllUsers' -and -not $script:MMTuiWhatIf -and -not (Test-MMIsAdmin)
+                if ($needsAdmin -and -not $WhatIfPreference) {
                     Write-Error -Message "Updating $($u.Name) for all users requires an elevated session. Run as administrator or use -Scope CurrentUser." `
                         -Category PermissionDenied -TargetObject $u.Name -ErrorId 'ModuleManager.RequiresElevation'
                     continue
@@ -181,7 +183,7 @@ function Update-ManagedModule {
                 $installedBy = if ($installedBy.Count) { [string]$installedBy[0] } else { '' }
 
                 $isPre = $latest -match '-'
-                $target = "$($u.Name) $($u.InstalledVersion) -> $latest ($targetScope, from $($u.Repository))"
+                $target = "$($u.Name) $($u.InstalledVersion) -> $latest ($targetScope, from $($u.Repository)$(if ($needsAdmin) { ', needs administrator' }))"
                 if (-not (Test-MMShouldProcess $PSCmdlet $target 'Update module')) { continue }
 
                 $percent = [int](100 * $done / [Math]::Max($total, 1))

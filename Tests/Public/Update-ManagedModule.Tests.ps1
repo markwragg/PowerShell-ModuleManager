@@ -189,6 +189,17 @@ Describe 'Update-ManagedModule' {
             Should -Invoke -ModuleName ModuleManager Invoke-MMInstall -Times 0 -Exactly
         }
 
+        It 'Says an update for all users would need administrator with -WhatIf, rather than failing' {
+            Mock -ModuleName ModuleManager Get-MMScope { 'AllUsers' }
+            Mock -ModuleName ModuleManager Test-MMIsAdmin { $false }
+            Mock -ModuleName ModuleManager Test-MMShouldProcess { $false }
+            $errors = @()
+            Update-ManagedModule MMAlpha -WhatIf -ErrorVariable errors
+            $errors | Should -BeNullOrEmpty
+            Should -Invoke -ModuleName ModuleManager Test-MMShouldProcess -Times 1 -ParameterFilter { $Target -like 'MMAlpha * (AllUsers, from PSGallery, needs administrator)' }
+            Should -Invoke -ModuleName ModuleManager Invoke-MMInstall -Times 0 -Exactly
+        }
+
         It 'Installs for the current user when the existing version is somewhere else' {
             Mock -ModuleName ModuleManager Get-MMScope { 'Other' }
             Update-ManagedModule MMAlpha -Confirm:$false

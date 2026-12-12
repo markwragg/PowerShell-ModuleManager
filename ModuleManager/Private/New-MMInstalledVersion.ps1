@@ -27,13 +27,18 @@ function New-MMInstalledVersion {
     if ($cached -and $cached.Stamp -eq $stamp) {
         $manifest = $cached.Manifest
         $meta = $cached.Meta
+        $windowsOwned = $cached.WindowsOwned
     }
     else {
         $manifest = @{ ModuleVersion = $null; Prerelease = $null; Description = $null; Author = $null; ProjectUri = $null; Guid = $null; RequiredModules = @(); Dependencies = @() }
         if ($ManifestPath) { $manifest = Read-MMManifest -Path $ManifestPath -Full:$Full }
         $meta = Read-MMInstallMetadata -ModuleBase $ModuleBase
-        $script:MMScanCache[$cacheKey] = @{ Stamp = $stamp; Manifest = $manifest; Meta = $meta }
+        # Modules Windows installs in the all users folder ship with Windows (see Test-MMWindowsOwned).
+        $windowsOwned = $Root.Scope -eq 'AllUsers' -and (Test-MMWindowsOwned -Path $ModuleBase)
+        $script:MMScanCache[$cacheKey] = @{ Stamp = $stamp; Manifest = $manifest; Meta = $meta; WindowsOwned = $windowsOwned }
     }
+    $scope = $Root.Scope
+    if ($windowsOwned) { $scope = 'System' }
 
     $version = $FolderVersion
     if (-not $version -and $manifest.ModuleVersion) {
@@ -60,7 +65,7 @@ function New-MMInstalledVersion {
         Version         = $display
         ModuleVersion   = $version
         Prerelease      = $pre
-        Scope           = $Root.Scope
+        Scope           = $scope
         Repository      = $meta.Repository
         InstalledDate   = $meta.InstalledDate
         IsManaged       = $meta.IsManaged

@@ -6,6 +6,7 @@ Set-StrictMode -Version 2.0
 
 # Version sorting: matches runs of digits in prerelease labels so they can be zero-padded.
 $script:MMDigitRun = [regex]::new('\d+')
+$script:MMDigitPad = [System.Text.RegularExpressions.MatchEvaluator] { param($m) $m.Value.PadLeft(10, '0') }
 
 # Module scanning
 $script:MMIsWindows = ($PSVersionTable.PSEdition -eq 'Desktop') -or ((Test-Path -Path 'variable:IsWindows') -and $IsWindows)
@@ -29,6 +30,9 @@ $script:MMRegex = @{
 }
 
 $script:MMScanCache = @{}
+
+# NT SERVICE\TrustedInstaller's SID, looked up the first time it's needed (see Test-MMWindowsOwned).
+$script:MMTrustedInstallerSid = $null
 
 # Modules loaded in the session, when that isn't this one: the terminal UI runs operations in a
 # background runspace and passes the UI session's loaded modules here (see Get-MMLoadedModule).

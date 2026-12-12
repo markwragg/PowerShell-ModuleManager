@@ -43,7 +43,6 @@ function Get-ManagedModuleLocation {
     #>
     [CmdletBinding()]
     [OutputType('ModuleManager.InstalledVersion', 'ModuleManager.ModuleRoot')]
-    [Alias('Get-ModuleLocation')]
     param(
         [Parameter(Position = 0, ValueFromPipeline, ValueFromPipelineByPropertyName)]
         [SupportsWildcards()]

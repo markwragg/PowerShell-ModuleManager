@@ -27,7 +27,7 @@ Author = 'Mark Wragg'
 CompanyName = 'wragg.io'
 
 # Copyright statement for this module
-Copyright = '(c) 2026 Mark Wragg. All rights reserved.'
+Copyright = '(c) 2026 Mark Wragg. Licensed under the MIT License.'
 
 # Description of the functionality provided by this module
 Description = 'Understand and manage your installed PowerShell modules from the command line or a cross-platform terminal UI (modman). See every installed version and where it lives, check for updates in parallel, and update, uninstall or clean up old versions. Dependency-aware: it will not remove versions other modules need (such as those the Az rollup pins), updates dependencies first, and warns when a loaded module is too old. Works with PSResourceGet or PowerShellGet on Windows PowerShell 5.1 and PowerShell 7 on Windows, Linux and macOS.'
@@ -78,7 +78,7 @@ CmdletsToExport = @()
 VariablesToExport = @()
 
 # Aliases to export from this module, for best performance, do not use wildcards and do not delete the entry, use an empty array if there are no aliases to export.
-AliasesToExport = @('Get-ModuleInventory','Get-ModuleLocation','Get-ModuleUpdate','modman')
+AliasesToExport = @('modman')
 
 # DSC resources to export from this module
 # DscResourcesToExport = @()

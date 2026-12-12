@@ -110,7 +110,7 @@ Az.Accounts                          5.4.0            5.5.5            UpdateAva
 | `Move-ManagedModule` | Moves modules or specific versions between the `CurrentUser` and `AllUsers` scopes (`-Destination AllUsers`), updating their install record so PowerShellGet and PSResourceGet still recognise them. Needs an elevated session. Supports `-WhatIf` and `-Confirm`. |
 | `Show-ModuleManager` | The terminal UI. |
 
-See the [Documentation](/Documentation/) folder for full help on each cmdlet. The `Get-` cmdlets' earlier names, `Get-ModuleInventory`, `Get-ModuleUpdate` and `Get-ModuleLocation`, still work as aliases.
+See the [Documentation](/Documentation/) folder for full help on each cmdlet.
 
 All of these accept wildcards and pipeline input:
 
