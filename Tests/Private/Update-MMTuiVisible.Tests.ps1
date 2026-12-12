@@ -145,9 +145,12 @@ Describe 'Update-MMTuiVisible' {
                 Update-MMTuiVisible $s
                 (& $members).Name | Should -Be @('MMRoll.Core', 'MMRoll.Extra')    # by name
 
-                # MMRoll.Core has 3 versions installed; give MMRoll.Extra more, so it sorts first.
+                # MMRoll.Core has 3 versions installed; give MMRoll.Extra more, so it sorts last
+                # (fewest first), then first when descending.
                 ($s.Rows | Where-Object Name -EQ 'MMRoll.Extra').Info.VersionCount = 5
                 $s.Sort = [array]::IndexOf($s.Sorts, 'Versions'); Update-MMTuiVisible $s
+                (& $members).Name | Should -Be @('MMRoll.Core', 'MMRoll.Extra')
+                $s.SortDescending = $true; Update-MMTuiVisible $s
                 $sorted = & $members
                 $sorted.Name | Should -Be @('MMRoll.Extra', 'MMRoll.Core')
                 $sorted[0].Last | Should -BeFalse

@@ -341,7 +341,7 @@ Describe 'Get-MMTuiFrame' {
             }
         }
 
-        It 'Sorts by Reclaimable, most first, from S or its heading, only while the column shows' {
+        It 'Sorts by Reclaimable, least first then most first, from S or its heading, only while the column shows' {
             InModuleScope ModuleManager -Parameters @{ Options = $TuiOptions } {
                 function Press($c) { Invoke-MMTuiKey -State $s -Key ([ConsoleKeyInfo]::new($c, [ConsoleKey]::S, $false, $false, $false)); Update-MMTuiVisible $s -IfChanged }
                 $s = New-MMTuiState -Options $Options
@@ -364,22 +364,61 @@ Describe 'Get-MMTuiFrame' {
                 Invoke-MMTuiMouse $s ([pscustomobject]@{ Button = 'Left'; X = $header.IndexOf('Reclaimable') + 1; Y = 1 })
                 $s.Sorts[$s.Sort] | Should -Be 'Reclaimable'
 
-                # Modules still being worked out go last; once it's all known, most first.
+                # Modules still being worked out go last; once it's all known, least first, and
+                # most first after a second click.
                 Update-MMTuiVisible $s
+                $known = @($s.Visible | ForEach-Object { $null -ne (Get-MMTuiReclaimSize $s $_) })
+                $known | Should -Be @($known | Sort-Object -Descending)
                 Wait-Reclaim $s
+                Update-MMTuiVisible $s -IfChanged
+                $bytes = @($s.Visible | ForEach-Object { Get-MMTuiReclaimSize $s $_ })
+                $bytes | Should -Be @($bytes | Sort-Object)
+                Invoke-MMTuiMouse $s ([pscustomobject]@{ Button = 'Left'; X = $header.IndexOf('Reclaimable') + 1; Y = 1 })
+                $s.SortDescending | Should -BeTrue
                 Update-MMTuiVisible $s -IfChanged
                 $bytes = @($s.Visible | ForEach-Object { Get-MMTuiReclaimSize $s $_ })
                 $bytes | Should -Be @($bytes | Sort-Object -Descending)
                 $s.Visible[0].Name | Should -Be 'MMAlpha'
+                ((((Get-MMTuiFrame $s 120 25) -split "`r`n")[1]) -replace "$([char]27)\[[0-9;?]*[a-zA-Z]", '') |
+                    Should -Match "Reclaimable $([regex]::Escape($script:MMSortGlyph.Descending)) Status"
 
-                # Leaving the view, or a screen too narrow for the column, goes back to Name.
+                # Leaving the view, or a screen too narrow for the column, shows the list by name,
+                # A to Z, and going back, or widening it, sorts by Reclaimable again, most first.
+                $up = [regex]::Escape($script:MMSortGlyph.Ascending); $down = [regex]::Escape($script:MMSortGlyph.Descending)
+                function Get-Plain([int]$Width) { ((Get-MMTuiFrame $s $Width 25) -split "`r`n")[0..1] -replace "$([char]27)\[[0-9;?]*[a-zA-Z]", '' }
+                function Test-ByName { @($s.Visible | ForEach-Object Name) | Should -Be @($s.Visible | Sort-Object Name | ForEach-Object Name) }
+                function Test-ByReclaim { $s.Visible[0].Name | Should -Be 'MMAlpha' }
+
                 $s.View = 0
                 Update-MMTuiVisible $s -IfChanged
-                $s.Sorts[$s.Sort] | Should -Be 'Name'
-                $s.View = 2; $s.Sort = [array]::IndexOf($s.Sorts, 'Reclaimable')
-                $null = Get-MMTuiFrame $s 90 25
+                Test-ByName
+                $plain = Get-Plain 120
+                $plain[0] | Should -Match "sort: Name $up"
+                $plain[1] | Should -Match "Name $up"
+                $s.View = 2
                 Update-MMTuiVisible $s -IfChanged
+                Test-ByReclaim
+                (Get-Plain 120)[0] | Should -Match "sort: Reclaimable $down"
+
+                # As Show-ModuleManager does when the console is resized: sort for the new width.
+                Update-MMTuiVisible $s -IfChanged -Width 90
+                Test-ByName
+                (Get-Plain 90)[0] | Should -Match "sort: Name $up"
+                Update-MMTuiVisible $s -IfChanged -Width 120
+                Test-ByReclaim
+                (Get-Plain 120)[0] | Should -Match "sort: Reclaimable $down"
+
+                # While it shows by name, a click on Name reverses that, and S goes on to Status.
+                $null = Get-Plain 90
+                Update-MMTuiVisible $s -IfChanged
+                $header = (Get-Plain 90)[1]
+                Invoke-MMTuiMouse $s ([pscustomobject]@{ Button = 'Left'; X = $header.IndexOf('Name'); Y = 1 })
                 $s.Sorts[$s.Sort] | Should -Be 'Name'
+                $s.SortDescending | Should -BeTrue
+                $s.Sort = [array]::IndexOf($s.Sorts, 'Reclaimable')
+                Press 's'
+                $s.Sorts[$s.Sort] | Should -Be 'Status'
+                $s.SortDescending | Should -BeFalse
             }
         }
         It 'Is worked out again after a rescan' {

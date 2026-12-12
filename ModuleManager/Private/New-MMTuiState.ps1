@@ -22,6 +22,9 @@ function New-MMTuiState {
         View         = 0
         Sorts        = @('Name', 'Status', 'Versions', 'Scope', 'Reclaimable')
         Sort         = 0
+        # Clicking the sorted column's header again reverses it (see Invoke-MMTuiMouse); S and a
+        # click on another header sort ascending.
+        SortDescending = $false
         # Shows only the modules with a version in this scope (C cycles it; see Update-MMTuiVisible).
         Scopes       = @('All', 'AllUsers', 'CurrentUser', 'System', 'Other')
         InScope      = 0

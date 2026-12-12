@@ -42,7 +42,9 @@ function Move-MMInstallation {
         Write-Verbose "$label is already installed for $toScope ($($i.ModuleBase))."
         return
     }
-    if (($i.Scope -eq 'AllUsers' -or $toScope -eq 'AllUsers') -and -not $script:MMTuiWhatIf -and -not (Test-MMIsAdmin)) {
+    # With -WhatIf ($WhatIfPreference is the calling cmdlet's), say it would need administrator rather than failing.
+    $needsAdmin = ($i.Scope -eq 'AllUsers' -or $toScope -eq 'AllUsers') -and -not $script:MMTuiWhatIf -and -not (Test-MMIsAdmin)
+    if ($needsAdmin -and -not $WhatIfPreference) {
         & $fail ([UnauthorizedAccessException]::new("Moving $label $(if ($i.Scope -eq 'AllUsers') { 'from' } else { 'to' }) the all users module folder needs an elevated session. Run PowerShell as administrator.")) 'RequiresElevation' 'PermissionDenied'
         return
     }
@@ -59,7 +61,9 @@ function Move-MMInstallation {
         return
     }
 
-    if (-not (Test-MMShouldProcess $Cmdlet "$label ($($i.ModuleBase))" "Move module version to $toScope ($destination)")) { return }
+    $note = ''
+    if ($needsAdmin) { $note = ', needs administrator' }
+    if (-not (Test-MMShouldProcess $Cmdlet "$label ($($i.ModuleBase)$note)" "Move module version to $toScope ($destination)")) { return }
 
     if ($i.IsLoaded) {
         $key = Get-MMPathKey $i.ModuleBase

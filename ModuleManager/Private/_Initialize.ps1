@@ -6,6 +6,7 @@ Set-StrictMode -Version 2.0
 
 # Version sorting: matches runs of digits in prerelease labels so they can be zero-padded.
 $script:MMDigitRun = [regex]::new('\d+')
+$script:MMDigitPad = [System.Text.RegularExpressions.MatchEvaluator] { param($m) $m.Value.PadLeft(10, '0') }
 
 # Module scanning
 $script:MMIsWindows = ($PSVersionTable.PSEdition -eq 'Desktop') -or ((Test-Path -Path 'variable:IsWindows') -and $IsWindows)
@@ -29,6 +30,9 @@ $script:MMRegex = @{
 }
 
 $script:MMScanCache = @{}
+
+# NT SERVICE\TrustedInstaller's SID, looked up the first time it's needed (see Test-MMWindowsOwned).
+$script:MMTrustedInstallerSid = $null
 
 # Modules loaded in the session, when that isn't this one: the terminal UI runs operations in a
 # background runspace and passes the UI session's loaded modules here (see Get-MMLoadedModule).
@@ -82,6 +86,10 @@ $script:MMLookupScript = {
         while (-not $Lock.Wait(200)) { }
         try { & $Command } finally { [void]$Lock.Release() }
     }
+
+    # Whether PowerShellGet's Find-Module has -AllowPrerelease (1.x, as shipped with Windows
+    # PowerShell, hasn't). Worked out the first time it's needed, then once for the whole batch.
+    $canFindPrerelease = $null
 
     # A NuGet v2 feed (such as the PowerShell Gallery) is queried directly: one request for the whole
     # batch is many times faster than a package manager command per module. If the request fails, the
@@ -194,7 +202,8 @@ $script:MMLookupScript = {
                     # only pass it when it's wanted, and say so when it can't be.
                     $find = @{ Name = $n; Repository = $Repository; ErrorAction = 'Stop' }
                     if ($Prerelease) {
-                        if (-not (Get-Command -Name PowerShellGet\Find-Module).Parameters.ContainsKey('AllowPrerelease')) {
+                        if ($null -eq $canFindPrerelease) { $canFindPrerelease = (Get-Command -Name PowerShellGet\Find-Module).Parameters.ContainsKey('AllowPrerelease') }
+                        if (-not $canFindPrerelease) {
                             throw "This version of PowerShellGet can't find prerelease versions. Install PowerShellGet 2 or Microsoft.PowerShell.PSResourceGet."
                         }
                         $find.AllowPrerelease = $true
@@ -323,9 +332,9 @@ $script:MMLookupScript = {
                     }
                     else {
                         $find = @{ Name = $n; RequiredVersion = $installedVersion; Repository = $Repository; ErrorAction = 'Stop' }
-                        if ($installedVersion -match '-' -and
-                            (Get-Command -Name PowerShellGet\Find-Module).Parameters.ContainsKey('AllowPrerelease')) {
-                            $find.AllowPrerelease = $true
+                        if ($installedVersion -match '-') {
+                            if ($null -eq $canFindPrerelease) { $canFindPrerelease = (Get-Command -Name PowerShellGet\Find-Module).Parameters.ContainsKey('AllowPrerelease') }
+                            if ($canFindPrerelease) { $find.AllowPrerelease = $true }
                         }
                         $exact = Invoke-MMLocked $Lock $Backend { PowerShellGet\Find-Module @find | Select-Object -First 1 }
                     }
@@ -385,6 +394,12 @@ $script:MMGlyph = @{
     Expanded   = [string][char]0x25BC   # down-pointing triangle
     Branch     = [string][char]0x251C   # box drawing: vertical and right
     LastBranch = [string][char]0x2514   # box drawing: up and right
+}
+
+# Sort direction, next to the sorted column's header and in the title bar.
+$script:MMSortGlyph = @{
+    Ascending  = [string][char]0x25B2   # black up-pointing triangle
+    Descending = [string][char]0x25BC   # black down-pointing triangle
 }
 
 $script:MMStatusDisplay = @{

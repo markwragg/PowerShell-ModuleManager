@@ -32,7 +32,10 @@ function Remove-MMInstallation {
                 'ModuleManager.SystemModule', 'PermissionDenied', $i))
         return $false
     }
-    if ($i.Scope -eq 'AllUsers' -and -not $script:MMTuiWhatIf -and -not (Test-MMIsAdmin)) {
+    # With -WhatIf ($WhatIfPreference is the calling cmdlet's, as this runs in its scope), say it
+    # would need administrator rather than failing.
+    $needsAdmin = $i.Scope -eq 'AllUsers' -and -not $script:MMTuiWhatIf -and -not (Test-MMIsAdmin)
+    if ($needsAdmin -and -not $WhatIfPreference) {
         $Cmdlet.WriteError([System.Management.Automation.ErrorRecord]::new(
                 [UnauthorizedAccessException]::new("$label is installed for all users ($($i.ModuleBase)). Run PowerShell as administrator to remove it."),
                 'ModuleManager.RequiresElevation', 'PermissionDenied', $i))
@@ -52,6 +55,7 @@ function Remove-MMInstallation {
         $i | Add-Member -NotePropertyName SizeMB -NotePropertyValue ([Math]::Round($bytes / 1MB, 1)) -Force
     }
     else { $bytes = 0L }
+    if ($needsAdmin) { $sizeText += ', needs administrator' }
 
     if (-not (Test-MMShouldProcess $Cmdlet "$label$sizeText ($($i.ModuleBase))" 'Uninstall module version')) {
         # $WhatIfPreference is the calling cmdlet's, as this runs in its scope.

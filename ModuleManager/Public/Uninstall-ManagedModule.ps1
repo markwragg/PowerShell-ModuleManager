@@ -134,6 +134,7 @@ function Uninstall-ManagedModule {
         if (-not $OldVersions) { $all = @(Get-MMInstalledVersion -IncludeSystem) }
         $targets = [System.Collections.Generic.List[object]]::new()
         $seen = @{}
+        $byPath = $null
         $tally = @{ Removed = 0; Bytes = 0L; WhatIf = 0; WhatIfBytes = 0L }
     }
     process {
@@ -159,9 +160,11 @@ function Uninstall-ManagedModule {
             $matched = @($unambiguous.Matched)
         }
         else {
+            if ($null -eq $byPath) { $byPath = Get-MMInstallationIndex -Installation $all }
             foreach ($path in $ModuleBase) {
-                $key = Get-MMPathKey $path
-                $hit = @($all | Where-Object { (Get-MMPathKey $_.ModuleBase) -eq $key })
+                $hit = @()
+                $found = $byPath[(Get-MMPathKey $path)]
+                if ($found) { $hit = $found.ToArray() }
                 if (-not $hit) {
                     Write-Error -Message "No installed module version found at '$path'." -Category ObjectNotFound `
                         -TargetObject $path -ErrorId 'ModuleManager.NotFound'

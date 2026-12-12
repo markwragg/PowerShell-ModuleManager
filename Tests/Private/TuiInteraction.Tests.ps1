@@ -88,9 +88,9 @@ Describe 'Show-ModuleManager' {
         }
     }
 
-    It 'Opens with the view and sort given (-View <View> -Sort <Sort>)' -ForEach @(
-        @{ View = 'MultipleVersions'; Sort = 'Scope'; Shown = 'Multiple versions' }
-        @{ View = 'loaded'; Sort = 'versions'; Shown = 'Loaded' }
+    It 'Opens with the view and sort given (-View <View> -Sort <Sort>, descending: <Descending>)' -ForEach @(
+        @{ View = 'MultipleVersions'; Sort = 'Scope'; Shown = 'Multiple versions'; Descending = $false; Arrow = [string][char]0x25B2 }
+        @{ View = 'loaded'; Sort = 'versions'; Shown = 'Loaded'; Descending = $true; Arrow = [string][char]0x25BC }
     ) {
         InModuleScope ModuleManager -Parameters $_ {
             $script:written = [System.Collections.Generic.List[string]]::new()
@@ -102,11 +102,11 @@ Describe 'Show-ModuleManager' {
             Mock Disable-MMTuiMouse { }
             Mock Write-Progress { }
 
-            Show-ModuleManager -NoUpdateCheck -View $View -Sort $Sort
+            Show-ModuleManager -NoUpdateCheck -View $View -Sort $Sort -Descending:$Descending
 
             $plain = ($script:written -join '') -replace "$([char]27)\[[0-9;?]*[a-zA-Z]", ''
             $plain | Should -Match "view: $Shown"
-            $plain | Should -Match "sort: $Sort"
+            $plain | Should -Match "sort: $Sort $Arrow"
         }
     }
 
@@ -682,6 +682,21 @@ Describe 'Terminal UI actions' {
             Invoke-MMTuiKey $S ([ConsoleKeyInfo]::new('y', [ConsoleKey]::Y, $false, $false, $false))
             Should -Invoke Uninstall-ManagedModule -Times 1 -ParameterFilter { $Name -eq 'MMAlpha' -and $OldVersions }
             @($S.Rows | Where-Object Selected).Count | Should -Be 0
+        }
+    }
+
+    It 'Counts copies of the newest version in other scopes as one version, not as old versions' {
+        $s = New-TestState
+        InModuleScope ModuleManager -Parameters @{ S = $s } {
+            Mock Uninstall-ManagedModule { }
+            $gamma = $S.Rows | Where-Object Name -EQ 'MMGamma'
+            $copy = @($gamma.Info.Installations)[0].PSObject.Copy()
+            $copy.ModuleBase = '/elsewhere/MMGamma/3.0.0'
+            $copy.Scope = 'AllUsers'
+            $gamma.Info = [pscustomobject]@{ Key = $gamma.Info.Key; VersionCount = 2; Installations = @(@($gamma.Info.Installations)[0], $copy) }
+            Request-MMTuiRemoveOld $S @($gamma)
+            $S.Message | Should -Match 'only one version'
+            $S.Confirm | Should -BeNullOrEmpty
         }
     }
 

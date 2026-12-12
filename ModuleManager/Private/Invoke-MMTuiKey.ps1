@@ -119,9 +119,11 @@ function Invoke-MMTuiKey {
         '/' { $State.Mode = 'filter' }
         'v' { $State.View = ($State.View + 1) % $State.Views.Count; $State.Top = 0 }
         's' {
-            # Reclaimable only while its column shows (see Test-MMTuiReclaimShown).
-            $State.Sort = ($State.Sort + 1) % $State.Sorts.Count
+            # The sort after the one the list is shown in, which is Name while a chosen Reclaimable
+            # sort's column is hidden (see Get-MMTuiSort). Reclaimable only while its column shows.
+            $State.Sort = ((Get-MMTuiSort $State).Index + 1) % $State.Sorts.Count
             if ($State.Sorts[$State.Sort] -eq 'Reclaimable' -and -not (Test-MMTuiReclaimShown $State)) { $State.Sort = ($State.Sort + 1) % $State.Sorts.Count }
+            $State.SortDescending = $false
         }
         'c' {
             # The next scope that has modules (System only does with -IncludeSystem), then All.

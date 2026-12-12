@@ -73,7 +73,6 @@ function Get-ManagedModule {
     #>
     [CmdletBinding()]
     [OutputType('ModuleManager.ModuleInfo', 'ModuleManager.InstalledVersion')]
-    [Alias('Get-ModuleInventory')]
     param(
         [Parameter(Position = 0, ValueFromPipeline, ValueFromPipelineByPropertyName)]
         [SupportsWildcards()]

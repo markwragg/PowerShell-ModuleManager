@@ -43,6 +43,29 @@ Describe 'Uninstall-ManagedModule -OldVersions' {
         (Get-ManagedModule MMAlpha).Versions | Should -Be @('2.0.0-beta1', '1.1.0')
     }
 
+    It 'Keeps every copy of the newest version, counting copies in other scopes as one version' {
+        # MMGamma 3.0.0 is installed for the current user (user) and again in another folder (other).
+        New-FakeModule $script:OtherRoot 'MMGamma' '3.0.0' -Repository PSGallery | Out-Null
+        New-FakeModule $script:OtherRoot 'MMGamma' '2.0.0' -Repository PSGallery | Out-Null
+        $removed = @(Uninstall-ManagedModule MMGamma -OldVersions -Confirm:$false -PassThru)
+        @($removed | ForEach-Object { $_.Version }) | Should -Be @('2.0.0')
+        Test-Path ([IO.Path]::Combine($script:UserRoot, 'MMGamma', '3.0.0')) | Should -BeTrue
+        Test-Path ([IO.Path]::Combine($script:OtherRoot, 'MMGamma', '3.0.0')) | Should -BeTrue
+    }
+
+    It 'Removes nothing when every copy is of the newest version' {
+        New-FakeModule $script:OtherRoot 'MMGamma' '3.0.0' -Repository PSGallery | Out-Null
+        (Get-ManagedModule MMGamma).VersionCount | Should -Be 2
+        Uninstall-ManagedModule MMGamma -OldVersions -Confirm:$false -PassThru | Should -BeNullOrEmpty
+        (Get-ManagedModule MMGamma -IncludeSize).ReclaimableMB | Should -Be 0
+    }
+
+    It 'Honours -Keep by version, not by copy' {
+        New-FakeModule $script:OtherRoot 'MMAlpha' '1.1.0' -Repository PSGallery | Out-Null
+        Uninstall-ManagedModule -OldVersions MMAlpha -Keep 2 -Confirm:$false
+        @(Get-ManagedModuleLocation MMAlpha | ForEach-Object { $_.Version }) | Sort-Object | Should -Be @('1.1.0', '1.1.0', '2.0.0-beta1')
+    }
+
     Context 'Space freed' {
 
         BeforeEach {

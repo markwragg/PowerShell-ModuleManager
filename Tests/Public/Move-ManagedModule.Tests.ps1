@@ -79,6 +79,16 @@ Describe 'Move-ManagedModule' {
         { Move-ManagedModule MMAlpha -Version 0.9 -Destination CurrentUser -ErrorAction Stop } | Should -Throw '*Moving MMAlpha 0.9 from the all users module folder needs an elevated session*'
     }
 
+    It 'Says a move would need administrator with -WhatIf, rather than failing' {
+        Mock -ModuleName ModuleManager Test-MMIsAdmin { $false }
+        Mock -ModuleName ModuleManager Test-MMShouldProcess { $false }
+        $errors = @()
+        Move-ManagedModule MMGamma -Destination AllUsers -WhatIf -ErrorVariable errors
+        $errors | Should -BeNullOrEmpty
+        Should -Invoke -ModuleName ModuleManager Test-MMShouldProcess -Times 1 -ParameterFilter { $Target -like 'MMGamma 3.0.0 (*, needs administrator)' }
+        Test-Path ([IO.Path]::Combine($script:UserRoot, 'MMGamma', '3.0.0')) | Should -BeTrue
+    }
+
     It 'Refuses to move System modules' {
         Mock -ModuleName ModuleManager Get-MMScope { if ($Path -match 'MMTests_\w+[\\/]other([\\/]|$)') { 'AllUsers' } else { 'System' } }
         { Move-ManagedModule MMBeta -Destination AllUsers -ErrorAction Stop } | Should -Throw '*ships with PowerShell*'

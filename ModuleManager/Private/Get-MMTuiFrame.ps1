@@ -11,6 +11,7 @@ function Get-MMTuiFrame {
     $h = $Height
     $State.Width = $w; $State.Height = $h
     $listHeight = $h - 4
+    $sort = Get-MMTuiSort $State $w
 
     # Output pane (see Add-MMTuiLogLines): about 40% of the screen, leaving the list at least
     # 5 rows. Too small a window and it isn't shown; the status line still reports progress.
@@ -68,7 +69,7 @@ function Get-MMTuiFrame {
         , @(' ModuleManager ', 'TitleBold')
         , @(" $total modules  |  $updates updates", $null)
         , @("  |  view: $($State.Views[$State.View])", $null)
-        , @("  |  sort: $($State.Sorts[$State.Sort])", $null)
+        , @("  |  sort: $($sort.Name) $(if ($sort.Descending) { $script:MMSortGlyph.Descending } else { $script:MMSortGlyph.Ascending })", $null)
         , @("  |  scope: $($State.Scopes[$State.InScope])", $null)
     )
     if ($State.Remote) { $title = @(, $title[0]) + @(, @("on $($State.Remote.Name) ", 'TitleBold')) + $title[1..($title.Count - 1)] }

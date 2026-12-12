@@ -19,10 +19,21 @@ function Get-MMInstalledVersion {
         if ($m.ModuleBase) { $loaded[(Get-MMPathKey $m.ModuleBase)] = $true }
     }
 
+    # Scopes wanted: -Scope, or every scope but System unless -IncludeSystem.
+    $wanted = @('CurrentUser', 'AllUsers', 'Other')
+    if ($Scope) { $wanted = @($Scope) } elseif ($IncludeSystem) { $wanted += 'System' }
+
     foreach ($root in (Get-MMModuleRoot)) {
         if (-not $root.Exists) { continue }
-        if ($Scope) { if ($Scope -notcontains $root.Scope) { continue } }
-        elseif (-not $IncludeSystem -and $root.Scope -eq 'System') { continue }
+        # Versions in the all users folder can be System ones that ship with Windows (see
+        # Test-MMWindowsOwned), so that folder is read when either is wanted, and its versions
+        # are checked one by one when only one of them is.
+        $check = $false
+        if ($root.Scope -eq 'AllUsers') {
+            $check = ($wanted -contains 'AllUsers') -ne ($wanted -contains 'System')
+            if (-not $check -and $wanted -notcontains 'AllUsers') { continue }
+        }
+        elseif ($wanted -notcontains $root.Scope) { continue }
 
         $moduleDirs = @()
         try { $moduleDirs = [IO.Directory]::GetDirectories($root.Path) }
@@ -35,6 +46,7 @@ function Get-MMInstalledVersion {
             $moduleName = [IO.Path]::GetFileName($moduleDir)
             if (-not (Test-MMNameMatch -Name $moduleName -Pattern $Name)) { continue }
 
+            $found = [System.Collections.Generic.List[object]]::new()
             $subDirs = @()
             try { $subDirs = [IO.Directory]::GetDirectories($moduleDir) } catch { Write-Debug $_ }
             $versions = [System.Collections.Generic.List[object]]::new()
@@ -54,26 +66,28 @@ function Get-MMInstalledVersion {
                 # Oldest first, by version rather than folder name (so 9.0 comes before 10.0).
                 $versions.Sort([Comparison[object]] { param($a, $b) $a[0].CompareTo($b[0]) })
                 foreach ($v in $versions) {
-                    New-MMInstalledVersion -Name $moduleName -FolderVersion $v[0] -ModuleBase $v[1] `
-                        -ManifestPath $v[2] -Root $root -Loaded $loaded -Full ($v[0] -eq $highest)
-                }
-                continue
-            }
-
-            # Unversioned layout: <root>\<Name>\<Name>.psd1 (common for built-in modules)
-            $psd1 = [IO.Path]::Combine($moduleDir, "$moduleName.psd1")
-            if ([IO.File]::Exists($psd1)) {
-                New-MMInstalledVersion -Name $moduleName -FolderVersion $null -ModuleBase $moduleDir `
-                    -ManifestPath $psd1 -Root $root -Loaded $loaded
-                continue
-            }
-            foreach ($ext in 'psm1', 'dll') {
-                if ([IO.File]::Exists([IO.Path]::Combine($moduleDir, "$moduleName.$ext"))) {
-                    New-MMInstalledVersion -Name $moduleName -FolderVersion $null -ModuleBase $moduleDir `
-                        -ManifestPath $null -Root $root -Loaded $loaded
-                    break
+                    $found.Add((New-MMInstalledVersion -Name $moduleName -FolderVersion $v[0] -ModuleBase $v[1] `
+                                -ManifestPath $v[2] -Root $root -Loaded $loaded -Full ($v[0] -eq $highest)))
                 }
             }
+            else {
+                # Unversioned layout: <root>\<Name>\<Name>.psd1 (common for built-in modules)
+                $psd1 = [IO.Path]::Combine($moduleDir, "$moduleName.psd1")
+                if ([IO.File]::Exists($psd1)) {
+                    $found.Add((New-MMInstalledVersion -Name $moduleName -FolderVersion $null -ModuleBase $moduleDir `
+                                -ManifestPath $psd1 -Root $root -Loaded $loaded))
+                }
+                else {
+                    foreach ($ext in 'psm1', 'dll') {
+                        if ([IO.File]::Exists([IO.Path]::Combine($moduleDir, "$moduleName.$ext"))) {
+                            $found.Add((New-MMInstalledVersion -Name $moduleName -FolderVersion $null -ModuleBase $moduleDir `
+                                        -ManifestPath $null -Root $root -Loaded $loaded))
+                            break
+                        }
+                    }
+                }
+            }
+            foreach ($i in $found) { if (-not $check -or $wanted -contains $i.Scope) { $i } }
         }
     }
 }

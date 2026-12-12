@@ -18,17 +18,11 @@ Describe "ModuleManager Module Tests PS$PSVersion" {
         $exported = (Get-Module $Module).ExportedCommands.Keys | Sort-Object
         $exported | Should -Be @(
             'Get-ManagedModule', 'Get-ManagedModuleLocation', 'Get-ManagedModuleUpdate',
-            'Get-ModuleInventory', 'Get-ModuleLocation', 'Get-ModuleUpdate', 'modman', 'Move-ManagedModule',
-            'Show-ModuleManager', 'Uninstall-ManagedModule', 'Update-ManagedModule'
+            'modman', 'Move-ManagedModule', 'Show-ModuleManager', 'Uninstall-ManagedModule', 'Update-ManagedModule'
         )
     }
 
-    It 'Keeps the old name <Alias> as an alias of <Command>' -ForEach @(
-        @{ Alias = 'Get-ModuleInventory'; Command = 'Get-ManagedModule' }
-        @{ Alias = 'Get-ModuleUpdate'; Command = 'Get-ManagedModuleUpdate' }
-        @{ Alias = 'Get-ModuleLocation'; Command = 'Get-ManagedModuleLocation' }
-        @{ Alias = 'modman'; Command = 'Show-ModuleManager' }
-    ) {
-        (Get-Command $Alias -Module $Module).ResolvedCommand.Name | Should -Be $Command
+    It 'Has modman as an alias of Show-ModuleManager' {
+        (Get-Command modman -Module $Module).ResolvedCommand.Name | Should -Be 'Show-ModuleManager'
     }
 }

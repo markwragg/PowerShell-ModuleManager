@@ -42,6 +42,19 @@ Describe 'Remove-MMInstallation' {
         }
     }
 
+    It 'Says a module for all users would need administrator with -WhatIf, rather than failing' {
+        InModuleScope ModuleManager {
+            Mock Test-MMIsAdmin { $false }
+            Mock Test-MMShouldProcess { $false }
+            $i = Get-TestInstallation 'MMAlpha' '1.0.0' @{ Scope = 'AllUsers' }
+            $errors = @()
+            Invoke-TestRemoval -Installation $i -WhatIf -ErrorVariable errors | Should -BeFalse
+            $errors | Should -BeNullOrEmpty
+            Should -Invoke Test-MMShouldProcess -Times 1 -ParameterFilter { $Target -like 'MMAlpha 1.0.0, *, needs administrator (*' }
+            Test-Path $i.ModuleBase | Should -BeTrue
+        }
+    }
+
     It 'Unloads a loaded module before removing it with -Force' {
         InModuleScope ModuleManager {
             $i = Get-TestInstallation 'MMAlpha' '1.0.0' @{ IsLoaded = $true }

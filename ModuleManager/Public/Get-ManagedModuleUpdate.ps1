@@ -71,7 +71,6 @@ function Get-ManagedModuleUpdate {
     #>
     [CmdletBinding()]
     [OutputType('ModuleManager.ModuleUpdate')]
-    [Alias('Get-ModuleUpdate')]
     param(
         [Parameter(Position = 0, ValueFromPipeline, ValueFromPipelineByPropertyName)]
         [SupportsWildcards()]

@@ -4,7 +4,8 @@ function Get-MMOldVersion {
         Works out which old versions of the named modules Uninstall-ManagedModule -OldVersions would remove.
 
     .DESCRIPTION
-        The old versions of a module are all but its newest -Keep, counting every scope. Of those,
+        The old versions of a module are all but its newest -Keep, counting every scope. Copies of
+        a kept version in other scopes are kept too (see Select-MMOldInstallation). Of those,
         only versions in -Scope (when given) are considered, and these are held back instead of
         being returned as Removable:
           - System: versions that ship with PowerShell or Windows (never removed).
@@ -32,7 +33,7 @@ function Get-MMOldVersion {
     $loaded = [System.Collections.Generic.List[object]]::new()
     foreach ($m in $modules) {
         if ($m.VersionCount -le $Keep) { continue }
-        foreach ($i in @($m.Installations | Select-Object -Skip $Keep)) {
+        foreach ($i in @(Select-MMOldInstallation -Installation @($m.Installations) -Keep $Keep)) {
             if ($Scope -and $Scope -notcontains $i.Scope) { continue }
             if ($i.Scope -eq 'System') { $system.Add($i); continue }
             if ($i.IsLoaded -and -not $Force) { $loaded.Add($i); continue }

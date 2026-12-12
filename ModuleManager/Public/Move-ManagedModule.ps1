@@ -108,6 +108,7 @@ function Move-ManagedModule {
         $all = @(Get-MMInstalledVersion -IncludeSystem)
         $targets = [System.Collections.Generic.List[object]]::new()
         $seen = @{}
+        $byPath = $null
     }
     process {
         $matched = @()
@@ -129,9 +130,11 @@ function Move-ManagedModule {
             $matched = @($unambiguous.Matched)
         }
         else {
+            if ($null -eq $byPath) { $byPath = Get-MMInstallationIndex -Installation $all }
             foreach ($path in $ModuleBase) {
-                $key = Get-MMPathKey $path
-                $hit = @($all | Where-Object { (Get-MMPathKey $_.ModuleBase) -eq $key })
+                $hit = @()
+                $found = $byPath[(Get-MMPathKey $path)]
+                if ($found) { $hit = $found.ToArray() }
                 if (-not $hit) {
                     Write-Error -Message "No installed module version found at '$path'." -Category ObjectNotFound `
                         -TargetObject $path -ErrorId 'ModuleManager.NotFound'

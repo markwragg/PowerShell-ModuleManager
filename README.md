@@ -63,7 +63,8 @@ Or open it with a view and sort already set (the same as pressing **V** and **S*
 
 ```powershell
 modman -View Updates -Sort Scope     # views: All, Updates, MultipleVersions, Loaded
-                                     # sorts: Name, Status, Versions, Scope
+                                     # sorts: Name, Status, Versions, Scope, Reclaimable
+modman -Sort Versions -Descending    # most versions first, as clicking the # heading twice does
 modman -NoGroup                      # list module families' members separately, as G does
 ```
 
@@ -110,7 +111,7 @@ Az.Accounts                          5.4.0            5.5.5            UpdateAva
 | `Move-ManagedModule` | Moves modules or specific versions between the `CurrentUser` and `AllUsers` scopes (`-Destination AllUsers`), updating their install record so PowerShellGet and PSResourceGet still recognise them. Needs an elevated session. Supports `-WhatIf` and `-Confirm`. |
 | `Show-ModuleManager` | The terminal UI. |
 
-See the [Documentation](/Documentation/) folder for full help on each cmdlet. The `Get-` cmdlets' earlier names, `Get-ModuleInventory`, `Get-ModuleUpdate` and `Get-ModuleLocation`, still work as aliases.
+See the [Documentation](/Documentation/) folder for full help on each cmdlet.
 
 All of these accept wildcards and pipeline input:
 
@@ -181,8 +182,8 @@ The update check runs in the background, so you can use the list while it fills 
 | [ ] | Scroll the output pane back and forward | Same |
 | / | Filter by name or description. Start with `n:` to match only names, or `d:` only descriptions | |
 | V | Cycle the view: All, Updates, Multiple versions, Loaded (or start with `-View`) | |
-|   | In the Multiple versions view (100 or more columns wide), the **Reclaimable** column shows how much space removing each module's old versions (O) would free, leaving out loaded versions and ones other modules depend on. It shows `...` while it's worked out. Click its heading, or press S, to sort by it, most first | |
-| S | Cycle the sort: Name, Status, Versions, Scope, and in the Multiple versions view Reclaimable (or start with `-Sort`). Members of an expanded family are sorted the same way, under their family | |
+|   | In the Multiple versions view (100 or more columns wide), the **Reclaimable** column shows how much space removing each module's old versions (O) would free, leaving out loaded versions and ones other modules depend on. It shows `...` while it's worked out. Click its heading, or press S, to sort by it, least first; click it again for most first | |
+| S | Cycle the sort: Name, Status, Versions, Scope, and in the Multiple versions view Reclaimable (or start with `-Sort`). Members of an expanded family are sorted the same way, under their family. Clicking a column's heading sorts by it, ascending; clicking it again reverses it. An arrow (▲ or ▼) next to the heading, and in the title bar, shows which way it's sorted | |
 | C | Cycle the scope: All, AllUsers, CurrentUser, System, Other (skipping scopes with no modules). Shows only the modules with a version in that scope, so with the Updates view, `scope: CurrentUser` lists the updates that don't need administrator rights | |
 | G | Turn grouping of module families on or off (the help bar says `ungroup` or `group`) | |
 | R | Rescan and re-check the repositories | |

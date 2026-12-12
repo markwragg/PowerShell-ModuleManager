@@ -231,6 +231,48 @@ Describe 'Invoke-MMTuiMouse' {
         }
     }
 
+    It 'Sorts ascending first, reverses on a second click, and shows the direction with an arrow' {
+        $s = New-TestState
+        InModuleScope ModuleManager -Parameters @{ s = $s } {
+            $up = $script:MMSortGlyph.Ascending; $down = $script:MMSortGlyph.Descending
+            function Click($x, $y) { Invoke-MMTuiMouse $s ([pscustomobject]@{ Button = 'Left'; X = $x; Y = $y }); Update-MMTuiVisible $s }
+            function Get-Line([int]$n) { (((Get-MMTuiFrame $s 120 25) -split "`r`n")[$n]) -replace "$([char]27)\[[0-9;?]*[a-zA-Z]", '' }
+            Update-MMTuiVisible $s
+            $names = @($s.Visible | ForEach-Object Name)
+            Get-Line 1 | Should -Match "Name $up "
+            Get-Line 0 | Should -Match "sort: Name $up"
+
+            Click ((Get-Line 1).IndexOf('Name')) 1
+            $s.SortDescending | Should -BeTrue
+            @($s.Visible | ForEach-Object Name) | Should -Be @($names | Sort-Object -Descending)
+            Get-Line 1 | Should -Match "Name $down "
+            Get-Line 0 | Should -Match "sort: Name $down"
+
+            # Another column starts ascending, and only it has the arrow.
+            Click ((Get-Line 1).IndexOf('Scope')) 1
+            $s.Sorts[$s.Sort] | Should -Be 'Scope'
+            $s.SortDescending | Should -BeFalse
+            $header = Get-Line 1
+            $header | Should -Match "Scope $up"
+            $header | Should -Not -Match "Name [$up$down]"
+
+            # A right-aligned header keeps its width and the space after it.
+            Click $header.IndexOf('#') 1
+            $header = Get-Line 1
+            $header | Should -Match "#$up Scope"
+            $header.Length | Should -Be (Get-Line 2).Length
+            Click $header.IndexOf('#') 1
+            Get-Line 1 | Should -Match "#$down Scope"
+            $counts = @($s.Visible | ForEach-Object { $_.Info.VersionCount })
+            $counts | Should -Be @($counts | Sort-Object -Descending)
+
+            # S goes to the next sort, ascending.
+            Invoke-MMTuiKey -State $s -Key ([ConsoleKeyInfo]::new('s', [ConsoleKey]::S, $false, $false, $false))
+            $s.Sorts[$s.Sort] | Should -Be 'Scope'
+            $s.SortDescending | Should -BeFalse
+        }
+    }
+
     It 'Cycles the view and sort clicked in the title bar, only in the list' {
         $s = New-TestState
         InModuleScope ModuleManager -Parameters @{ s = $s } {
