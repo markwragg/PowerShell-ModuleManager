@@ -122,6 +122,7 @@ function Invoke-MMTuiKey {
             # Reclaimable only while its column shows (see Test-MMTuiReclaimShown).
             $State.Sort = ($State.Sort + 1) % $State.Sorts.Count
             if ($State.Sorts[$State.Sort] -eq 'Reclaimable' -and -not (Test-MMTuiReclaimShown $State)) { $State.Sort = ($State.Sort + 1) % $State.Sorts.Count }
+            $State.SortDescending = $false
         }
         'c' {
             # The next scope that has modules (System only does with -IncludeSystem), then All.

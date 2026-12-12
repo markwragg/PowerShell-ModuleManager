@@ -396,6 +396,12 @@ $script:MMGlyph = @{
     LastBranch = [string][char]0x2514   # box drawing: up and right
 }
 
+# Sort direction, next to the sorted column's header and in the title bar.
+$script:MMSortGlyph = @{
+    Ascending  = [string][char]0x25B2   # black up-pointing triangle
+    Descending = [string][char]0x25BC   # black down-pointing triangle
+}
+
 $script:MMStatusDisplay = @{
     UpdateAvailable = @('Update available', 'Yellow')
     UpToDate        = @('Up to date', 'Green')

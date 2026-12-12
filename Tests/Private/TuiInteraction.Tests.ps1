@@ -88,9 +88,9 @@ Describe 'Show-ModuleManager' {
         }
     }
 
-    It 'Opens with the view and sort given (-View <View> -Sort <Sort>)' -ForEach @(
-        @{ View = 'MultipleVersions'; Sort = 'Scope'; Shown = 'Multiple versions' }
-        @{ View = 'loaded'; Sort = 'versions'; Shown = 'Loaded' }
+    It 'Opens with the view and sort given (-View <View> -Sort <Sort>, descending: <Descending>)' -ForEach @(
+        @{ View = 'MultipleVersions'; Sort = 'Scope'; Shown = 'Multiple versions'; Descending = $false; Arrow = [string][char]0x25B2 }
+        @{ View = 'loaded'; Sort = 'versions'; Shown = 'Loaded'; Descending = $true; Arrow = [string][char]0x25BC }
     ) {
         InModuleScope ModuleManager -Parameters $_ {
             $script:written = [System.Collections.Generic.List[string]]::new()
@@ -102,11 +102,11 @@ Describe 'Show-ModuleManager' {
             Mock Disable-MMTuiMouse { }
             Mock Write-Progress { }
 
-            Show-ModuleManager -NoUpdateCheck -View $View -Sort $Sort
+            Show-ModuleManager -NoUpdateCheck -View $View -Sort $Sort -Descending:$Descending
 
             $plain = ($script:written -join '') -replace "$([char]27)\[[0-9;?]*[a-zA-Z]", ''
             $plain | Should -Match "view: $Shown"
-            $plain | Should -Match "sort: $Sort"
+            $plain | Should -Match "sort: $Sort $Arrow"
         }
     }
 

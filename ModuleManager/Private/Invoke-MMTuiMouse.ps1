@@ -13,7 +13,7 @@ function Invoke-MMTuiMouse {
           [, ] or L hide (output)    Scrolls or hides the output pane, as those keys do.
           The [ ] box of a row       Selects or deselects it, as Space does (without moving down).
           A family's expand glyph    Expands or collapses the family.
-          A column header            Sorts the list by that column.
+          A column header            Sorts the list by that column, ascending; again, descending.
           view:, sort: or scope:     Cycles the view, sort or scope, as V, S and C do (in the list).
           (title)
           A key in the help bar      Presses that key.
@@ -115,7 +115,12 @@ function Invoke-MMTuiMouse {
     # --- list
     if ($y -eq $layout.HeaderY) {
         $hit = @($layout.SortColumns | Where-Object { $x -ge $_.Start -and $x -lt $_.End }) | Select-Object -First 1
-        if ($hit) { $State.Sort = [array]::IndexOf($State.Sorts, $hit.Sort) }
+        if ($hit) {
+            # Ascending first; the sorted column's header again reverses it.
+            $sort = [array]::IndexOf($State.Sorts, $hit.Sort)
+            if ($sort -eq $State.Sort) { $State.SortDescending = -not $State.SortDescending }
+            else { $State.Sort = $sort; $State.SortDescending = $false }
+        }
         return
     }
     if ($y -lt $layout.ListTop -or $y -ge $layout.ListTop + $layout.ListRows) { return }

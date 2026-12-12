@@ -154,10 +154,19 @@ function Show-ModuleManager {
         to change it.
 
     .PARAMETER Sort
-        The order the UI opens in: Name (the default), Status, Versions, Scope or Reclaimable. Press S
-        to change it. Reclaimable (the space removing old versions would free, most first) only applies
-        in the Multiple versions view, when the screen is at least 100 characters wide; otherwise
-        it's Name.
+        The order the UI opens in: Name (the default), Status, Versions, Scope or Reclaimable,
+        ascending unless -Descending is used. Press S to change it, or click a column's header (click
+        it again to reverse it). Reclaimable (the space removing old versions would free) only
+        applies in the Multiple versions view, when the screen is at least 100 characters wide;
+        otherwise it's Name.
+
+        Ascending is A to Z, fewest versions or least space first, and most urgent status first
+        (updates available, then failed lookups, then unlisted modules, and so on).
+
+    .PARAMETER Descending
+        Opens the UI sorted in descending order (see -Sort), as if the sorted column's header had
+        been clicked again. For example, -Sort Reclaimable -Descending shows the modules whose old
+        versions take the most space first.
 
     .PARAMETER ThrottleLimit
         The maximum number of concurrent repository queries. Queries made with PowerShellGet's own commands (for a repository that isn't a NuGet v2 feed, or a feed that can't be reached) still run one at a time.
@@ -226,6 +235,12 @@ function Show-ModuleManager {
         found them), sorted by scope.
 
     .EXAMPLE
+        modman -View MultipleVersions -Sort Reclaimable -Descending
+
+        Opens the terminal UI on the modules with more than one version, those whose old versions
+        take up the most space first.
+
+    .EXAMPLE
         modman -WhatIf
 
         Opens the terminal UI in WhatIf mode, to see what updates and uninstalls would do without
@@ -265,6 +280,8 @@ function Show-ModuleManager {
 
         [ValidateSet('Name', 'Status', 'Versions', 'Scope', 'Reclaimable')]
         [string]$Sort = 'Name',
+
+        [switch]$Descending,
 
         [ValidateRange(1, 64)]
         [int]$ThrottleLimit = 16,
@@ -341,6 +358,7 @@ function Show-ModuleManager {
         # spaces, so MultipleVersions is the Multiple versions view.
         $state.View = @(0..($state.Views.Count - 1)).Where({ ($state.Views[$_] -replace ' ') -eq $View })[0]
         $state.Sort = @(0..($state.Sorts.Count - 1)).Where({ $state.Sorts[$_] -eq $Sort })[0]
+        $state.SortDescending = [bool]$Descending
         # -NoGroup opens the UI as if G had been pressed.
         $state.Group = -not $NoGroup
 
@@ -390,7 +408,7 @@ function Show-ModuleManager {
                 if ($size.Width -ne $state.Width -or $size.Height -ne $state.Height) {
                     $dirty = $true
                     # Narrowing the screen can hide the Reclaimable column, which then can't be the sort.
-                    if ($state.Sorts[$state.Sort] -eq 'Reclaimable' -and -not (Test-MMTuiReclaimShown $state $size.Width)) { $state.Sort = 0; Update-MMTuiVisible $state }
+                    if ($state.Sorts[$state.Sort] -eq 'Reclaimable' -and -not (Test-MMTuiReclaimShown $state $size.Width)) { $state.Sort = 0; $state.SortDescending = $false; Update-MMTuiVisible $state }
                 }
                 if ($dirty) { Write-MMTuiFrame $state; $dirty = $false }
 

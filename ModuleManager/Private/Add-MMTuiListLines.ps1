@@ -18,18 +18,27 @@ function Add-MMTuiListLines {
     $fixed = 0; foreach ($k in $cols.Keys) { $fixed += $cols[$k] }
     $cols.Name = [Math]::Max(12, $Width - $fixed - 1)
 
+    # The sorted column's header has an arrow for its direction, after its name. Right-aligned
+    # headers keep the space after them: # moves left to make room, and Reclaimable has two.
+    $sorted = $State.Sorts[$State.Sort]
+    $arrow = $script:MMSortGlyph.Ascending
+    if ($State.SortDescending) { $arrow = $script:MMSortGlyph.Descending }
+    $label = { param([string]$Text, [string]$Sort) if ($Sort -eq $sorted) { "$Text $arrow" } else { $Text } }
+    $after = { param([string]$Sort) if ($Sort -eq $sorted) { $arrow } else { ' ' } }
     $header = @(
         , @((Format-MMCell '' $cols.Sel), $null)
-        , @(((Format-MMCell 'Name' $cols.Name) + ' '), 'Header')
+        , @(((Format-MMCell (& $label 'Name' 'Name') $cols.Name) + ' '), 'Header')
         , @((Format-MMCell 'Installed' $cols.Installed), 'Header')
         , @((Format-MMCell 'Latest' $cols.Latest), 'Header')
     )
     if ($wide) {
-        $header += , @(((Format-MMCell '#' ($cols.Count - 1) -Right) + ' '), 'Header')
-        $header += , @((Format-MMCell 'Scope' $cols.Scope), 'Header')
+        $count = '#'
+        if ($sorted -eq 'Versions') { $count = "#$arrow" }
+        $header += , @(((Format-MMCell $count ($cols.Count - 1) -Right) + ' '), 'Header')
+        $header += , @((Format-MMCell (& $label 'Scope' 'Scope') $cols.Scope), 'Header')
     }
-    if ($reclaim) { $header += , @(((Format-MMCell 'Reclaimable' ($cols.Reclaim - 2) -Right) + '  '), 'Header') }
-    $header += , @((Format-MMCell 'Status' $cols.Status), 'Header')
+    if ($reclaim) { $header += , @(((Format-MMCell 'Reclaimable' ($cols.Reclaim - 2) -Right) + (& $after 'Reclaimable') + ' '), 'Header') }
+    $header += , @((Format-MMCell (& $label 'Status' 'Status') $cols.Status), 'Header')
 
     # For the mouse (see Invoke-MMTuiMouse): the headers of the columns the list can be sorted by,
     # the rows, and the [ ] box.

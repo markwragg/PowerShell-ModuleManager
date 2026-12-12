@@ -68,7 +68,7 @@ function Get-MMTuiFrame {
         , @(' ModuleManager ', 'TitleBold')
         , @(" $total modules  |  $updates updates", $null)
         , @("  |  view: $($State.Views[$State.View])", $null)
-        , @("  |  sort: $($State.Sorts[$State.Sort])", $null)
+        , @("  |  sort: $($State.Sorts[$State.Sort]) $(if ($State.SortDescending) { $script:MMSortGlyph.Descending } else { $script:MMSortGlyph.Ascending })", $null)
         , @("  |  scope: $($State.Scopes[$State.InScope])", $null)
     )
     if ($State.Remote) { $title = @(, $title[0]) + @(, @("on $($State.Remote.Name) ", 'TitleBold')) + $title[1..($title.Count - 1)] }

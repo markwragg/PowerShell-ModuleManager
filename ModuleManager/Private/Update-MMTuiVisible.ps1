@@ -10,7 +10,7 @@ function Update-MMTuiVisible {
         only when the family is expanded, or when a view or filter matches them.
 
         With -IfChanged it does nothing when none of what it works from has changed since it last
-        ran: the rows, their statuses (see Update-MMTuiStatus), the view, sort, grouping, expanded
+        ran: the rows, their statuses (see Update-MMTuiStatus), the view, sort and its direction, grouping, expanded
         families, filter, whether the Reclaimable column shows and whether it's worked out. That's most key presses (moving the cursor, selecting), and sorting
         takes a while with many modules.
     #>
@@ -20,13 +20,13 @@ function Update-MMTuiVisible {
     # Reclaimable is only a sort while its column is showing (see Test-MMTuiReclaimShown); otherwise
     # it's back to Name.
     $reclaimShown = Test-MMTuiReclaimShown $State
-    if ($State.Sorts[$State.Sort] -eq 'Reclaimable' -and -not $reclaimShown) { $State.Sort = 0 }
+    if ($State.Sorts[$State.Sort] -eq 'Reclaimable' -and -not $reclaimShown) { $State.Sort = 0; $State.SortDescending = $false }
     $reclaimDone = $false
     if ($State.Reclaim) { $reclaimDone = $State.Reclaim.Done }
 
     # The filter goes last, as it can contain any character. Sorting by Reclaimable is done again
     # once it's all worked out.
-    $key = "$($State.View)|$($State.Sort)|$reclaimShown|$reclaimDone|$($State.InScope)|$($State.Group)|$($State.StatusVersion)|$([string]::Join('/', [string[]]@($State.Expanded.Keys)))|$($State.Filter)"
+    $key = "$($State.View)|$($State.Sort)|$($State.SortDescending)|$reclaimShown|$reclaimDone|$($State.InScope)|$($State.Group)|$($State.StatusVersion)|$([string]::Join('/', [string[]]@($State.Expanded.Keys)))|$($State.Filter)"
     $last = $State.VisibleKey
     if ($IfChanged -and $last -and [object]::ReferenceEquals($last.Rows, $State.Rows) -and $last.Key -ceq $key) { return }
     $State.VisibleKey = @{ Rows = $State.Rows; Key = $key }
@@ -87,20 +87,24 @@ function Update-MMTuiVisible {
         $s
     }
     $sortName = $State.Sorts[$State.Sort]
-    # Key last, so different modules of the same name keep the same order (the main one first, see
+    # The sorted column goes the way its header shows; ties are by name, A to Z. Key last, so
+    # different modules of the same name keep the same order (the main one first, see
     # Group-MMInstallation): Sort-Object in Windows PowerShell doesn't keep the order of ties.
+    $down = [bool]$State.SortDescending
+    $byName = @{ Expression = 'Name'; Descending = $false }
+    $byKey = @{ Expression = 'Key'; Descending = $false }
     $sortRows = {
         param($in)
         switch ($sortName) {
-            'Status' { @($in | Sort-Object $statusKey, Name, Key) }
-            'Versions' { @($in | Sort-Object @{ Expression = { $_.Info.VersionCount }; Descending = $true }, @{ Expression = 'Name'; Descending = $false }, @{ Expression = 'Key'; Descending = $false }) }
-            'Scope' { @($in | Sort-Object { $_.Info.Scope }, Name, Key) }
-            # Most first; modules still being worked out last.
+            'Status' { @($in | Sort-Object @{ Expression = $statusKey; Descending = $down }, $byName, $byKey) }
+            'Versions' { @($in | Sort-Object @{ Expression = { $_.Info.VersionCount }; Descending = $down }, $byName, $byKey) }
+            'Scope' { @($in | Sort-Object @{ Expression = { $_.Info.Scope }; Descending = $down }, $byName, $byKey) }
+            # Modules still being worked out go last either way.
             'Reclaimable' {
-                @($in | Sort-Object @{ Expression = { $b = Get-MMTuiReclaimSize $State $_; if ($null -eq $b) { -2L } else { $b } }; Descending = $true },
-                    @{ Expression = 'Name'; Descending = $false }, @{ Expression = 'Key'; Descending = $false })
+                @($in | Sort-Object @{ Expression = { $null -eq (Get-MMTuiReclaimSize $State $_) }; Descending = $false },
+                    @{ Expression = { [long](Get-MMTuiReclaimSize $State $_) }; Descending = $down }, $byName, $byKey)
             }
-            default { @($in | Sort-Object Name, Key) }
+            default { @($in | Sort-Object @{ Expression = 'Name'; Descending = $down }, $byKey) }
         }
     }
     $rows = & $sortRows $top.ToArray()
