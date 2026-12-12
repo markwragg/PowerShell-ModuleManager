@@ -15,4 +15,5 @@ function Stop-MMGalleryLookup {
         try { $Job.Pool.Close(); $Job.Pool.Dispose() } catch { Write-Debug $_ }
         $Job.Pool = $null
     }
+    Close-MMLookupLock $Job
 }

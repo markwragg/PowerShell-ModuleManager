@@ -14,10 +14,15 @@ function New-MMInstalledVersion {
         [bool]$Full = $true
     )
 
-    # Parsed manifest/metadata is cached per folder for the session, invalidated when the
-    # folder's last-write time changes, so rescans (e.g. after TUI actions) are fast.
+    # Parsed manifest/metadata is cached per folder for the session, so rescans (e.g. after TUI
+    # actions) are fast. It's read again when the folder, the manifest or the install record
+    # changes: editing a file in place doesn't change its folder's last-write time, and module
+    # developers often edit the manifest of a module installed on PSModulePath.
+    # (A missing file gives a fixed time rather than an error.)
     $cacheKey = "$(Get-MMPathKey $ModuleBase)|$Full"
-    $stamp = [IO.Directory]::GetLastWriteTimeUtc($ModuleBase)
+    $stamp = "$([IO.Directory]::GetLastWriteTimeUtc($ModuleBase).Ticks)|" +
+        "$(if ($ManifestPath) { [IO.File]::GetLastWriteTimeUtc($ManifestPath).Ticks })|" +
+        "$([IO.File]::GetLastWriteTimeUtc([IO.Path]::Combine($ModuleBase, 'PSGetModuleInfo.xml')).Ticks)"
     $cached = $script:MMScanCache[$cacheKey]
     if ($cached -and $cached.Stamp -eq $stamp) {
         $manifest = $cached.Manifest

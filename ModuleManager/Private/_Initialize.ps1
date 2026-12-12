@@ -83,6 +83,10 @@ $script:MMLookupScript = {
         try { & $Command } finally { [void]$Lock.Release() }
     }
 
+    # Whether PowerShellGet's Find-Module has -AllowPrerelease (1.x, as shipped with Windows
+    # PowerShell, hasn't). Worked out the first time it's needed, then once for the whole batch.
+    $canFindPrerelease = $null
+
     # A NuGet v2 feed (such as the PowerShell Gallery) is queried directly: one request for the whole
     # batch is many times faster than a package manager command per module. If the request fails, the
     # package manager is used instead.
@@ -194,7 +198,8 @@ $script:MMLookupScript = {
                     # only pass it when it's wanted, and say so when it can't be.
                     $find = @{ Name = $n; Repository = $Repository; ErrorAction = 'Stop' }
                     if ($Prerelease) {
-                        if (-not (Get-Command -Name PowerShellGet\Find-Module).Parameters.ContainsKey('AllowPrerelease')) {
+                        if ($null -eq $canFindPrerelease) { $canFindPrerelease = (Get-Command -Name PowerShellGet\Find-Module).Parameters.ContainsKey('AllowPrerelease') }
+                        if (-not $canFindPrerelease) {
                             throw "This version of PowerShellGet can't find prerelease versions. Install PowerShellGet 2 or Microsoft.PowerShell.PSResourceGet."
                         }
                         $find.AllowPrerelease = $true
@@ -323,9 +328,9 @@ $script:MMLookupScript = {
                     }
                     else {
                         $find = @{ Name = $n; RequiredVersion = $installedVersion; Repository = $Repository; ErrorAction = 'Stop' }
-                        if ($installedVersion -match '-' -and
-                            (Get-Command -Name PowerShellGet\Find-Module).Parameters.ContainsKey('AllowPrerelease')) {
-                            $find.AllowPrerelease = $true
+                        if ($installedVersion -match '-') {
+                            if ($null -eq $canFindPrerelease) { $canFindPrerelease = (Get-Command -Name PowerShellGet\Find-Module).Parameters.ContainsKey('AllowPrerelease') }
+                            if ($canFindPrerelease) { $find.AllowPrerelease = $true }
                         }
                         $exact = Invoke-MMLocked $Lock $Backend { PowerShellGet\Find-Module @find | Select-Object -First 1 }
                     }

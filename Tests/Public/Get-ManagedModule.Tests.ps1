@@ -36,6 +36,26 @@ Describe 'Get-ManagedModule' {
         finally { Reset-FakeModules }
     }
 
+    It 'Sees a manifest or install record edited in place, though its folder''s last-write time is unchanged' {
+        $base = New-FakeModule $UserRoot 'MMEdited' '1.0.0' -Repository PSGallery
+        try {
+            (Get-ManagedModule MMEdited).Description | Should -Be 'Fake module MMEdited'
+            $folderTime = [IO.Directory]::GetLastWriteTimeUtc($base)
+            $psd1 = Join-Path $base 'MMEdited.psd1'
+            $xml = Join-Path $base 'PSGetModuleInfo.xml'
+            (Get-Content -LiteralPath $psd1 -Raw).Replace('Fake module MMEdited', 'Edited description') | Set-Content -LiteralPath $psd1 -NoNewline
+            [IO.File]::SetLastWriteTimeUtc($psd1, [datetime]::UtcNow.AddMinutes(1))
+            [IO.Directory]::SetLastWriteTimeUtc($base, $folderTime)
+            (Get-ManagedModule MMEdited).Description | Should -Be 'Edited description'
+
+            (Get-Content -LiteralPath $xml -Raw).Replace('>PSGallery<', '>MyRepo<') | Set-Content -LiteralPath $xml -NoNewline
+            [IO.File]::SetLastWriteTimeUtc($xml, [datetime]::UtcNow.AddMinutes(1))
+            [IO.Directory]::SetLastWriteTimeUtc($base, $folderTime)
+            (Get-ManagedModule MMEdited).Repository | Should -Be 'MyRepo'
+        }
+        finally { Remove-Item -LiteralPath (Join-Path $UserRoot 'MMEdited') -Recurse -Force }
+    }
+
     It 'Ignores commented-out manifest keys' {
         (Get-ManagedModule MMGamma).Prerelease | Should -BeNullOrEmpty
     }

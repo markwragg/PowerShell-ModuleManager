@@ -38,6 +38,8 @@ function Receive-MMGalleryLookup {
                 })
             $unlistedVersions = $null
             if ($o.PSObject.Properties['UnlistedVersions'] -and $null -ne $o.UnlistedVersions) { $unlistedVersions = [string[]]@($o.UnlistedVersions) }
+            $installedKey = $null
+            if ($task.PSObject.Properties['Installed'] -and $task.Installed) { $installedKey = $task.Installed[[string]$o.RequestedName] }
             $guid = $null
             if ($o.PSObject.Properties['Guid'] -and $o.Guid) { $guid = [string]$o.Guid }
             $result = [pscustomobject]@{
@@ -56,6 +58,8 @@ function Receive-MMGalleryLookup {
                 Error           = $o.Error
                 # Installed versions the publisher has unlisted; $null when that wasn't checked.
                 UnlistedVersions = $unlistedVersions
+                # Which versions were installed when it was looked up (see Get-MMCachedResult).
+                Installed       = $installedKey
                 CachedAt        = [datetime]::UtcNow
             }
             if ($result.Status -ne 'Error') {
@@ -71,5 +75,6 @@ function Receive-MMGalleryLookup {
         $Job.Pool.Close()
         $Job.Pool.Dispose()
         $Job.Pool = $null
+        Close-MMLookupLock $Job
     }
 }

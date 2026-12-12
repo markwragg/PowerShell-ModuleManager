@@ -1,10 +1,12 @@
 # Change Log
 
-## Unreleased
+## !Deploy
 
 * [fix] `Uninstall-ManagedModule -OldVersions` (and `Update-ManagedModule -RemoveOldVersions`, and O in the terminal UI) no longer removes copies of the newest version installed in another scope. With `Pester` 5.7.1 installed for both the current user and all users, the all users copy used to be removed as an "old version"; copies of the same version now count as one version, so both are kept, and `-Keep 2` keeps every copy of the two newest versions. `Get-ManagedModule -IncludeSize` (`ReclaimableMB`) and the terminal UI's Reclaimable column count the same versions.
 * [fix] Loading the module from source names the file in the error when one of its function files fails to load.
-* [performance] `Uninstall-ManagedModule` and `Move-ManagedModule` find piped versions (such as from `Get-ManagedModuleLocation Az.*`) much faster: 150 piped versions with 600 installed took about 3 seconds to match up, and now take a few milliseconds.
+* [fix] `Uninstall-ManagedModule` and `Move-ManagedModule` find piped versions (such as from `Get-ManagedModuleLocation Az.*`) much faster: 150 piped versions with 600 installed took about 3 seconds to match up, and now take a few milliseconds.
+* [fix] `Get-ManagedModule`, `Get-ModuleUpdate` and the terminal UI see a module's manifest or install record (`PSGetModuleInfo.xml`) edited in place, such as a module you're developing on `PSModulePath`. They used to show what the manifest said when it was first read in the session, until something else in its folder changed.
+* [fix] Repository lookups are made again, rather than taken from the 30-minute cache, when a module's installed versions have changed since it was looked up, as whether the module or an installed version is **Unlisted** can depend on which versions are installed.
 
 ## [0.13.2] - 2026-11-25
 

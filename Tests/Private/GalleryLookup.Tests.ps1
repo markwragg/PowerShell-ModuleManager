@@ -381,6 +381,51 @@ Describe 'Start-MMGalleryLookup, Receive-MMGalleryLookup and Wait-MMGalleryLooku
         }
     }
 
+    It 'Ignores a cached result looked up when other versions were installed' {
+        InModuleScope ModuleManager {
+            $request = [pscustomobject]@{ Name = 'MMAlpha'; Repository = 'PSGallery'; Prerelease = $false; InstalledVersion = '2.0'; InstalledVersions = @('2.0', '1.0') }
+            $script:MMGalleryCache[(Get-MMCacheKey 'MMAlpha' 'PSGallery' $false)] = [pscustomobject]@{
+                Status = 'Found'; CachedAt = [datetime]::UtcNow; Installed = Get-MMInstalledKey $request
+            }
+            Get-MMCachedResult $request | Should -Not -BeNullOrEmpty
+            # The same versions in another order, or case, are the same.
+            Get-MMCachedResult ([pscustomobject]@{ Name = 'MMAlpha'; Repository = 'PSGallery'; Prerelease = $false; InstalledVersion = '2.0'; InstalledVersions = @('1.0', '2.0', '1.0') }) |
+                Should -Not -BeNullOrEmpty
+            # A version installed, or removed, since.
+            Get-MMCachedResult ([pscustomobject]@{ Name = 'MMAlpha'; Repository = 'PSGallery'; Prerelease = $false; InstalledVersion = '3.0'; InstalledVersions = @('3.0', '2.0', '1.0') }) |
+                Should -BeNullOrEmpty
+            Get-MMCachedResult ([pscustomobject]@{ Name = 'MMAlpha'; Repository = 'PSGallery'; Prerelease = $false; InstalledVersion = '2.0'; InstalledVersions = @('2.0') }) |
+                Should -BeNullOrEmpty
+            # A result that doesn't say what was installed is used for any request.
+            $script:MMGalleryCache[(Get-MMCacheKey 'MMAlpha' 'PSGallery' $false)] = [pscustomobject]@{ Status = 'Found'; CachedAt = [datetime]::UtcNow }
+            Get-MMCachedResult ([pscustomobject]@{ Name = 'MMAlpha'; Repository = 'PSGallery'; Prerelease = $false; InstalledVersion = '3.0' }) | Should -Not -BeNullOrEmpty
+        }
+    }
+
+    It 'Records on each result which versions were installed, and disposes the lock when done' {
+        InModuleScope ModuleManager {
+            $ps = [powershell]::Create()
+            [void]$ps.AddScript({
+                    [pscustomobject]@{
+                        RequestedName = 'MMOne'; Name = 'MMOne'; Repository = 'PSGallery'; Prerelease = $false; Status = 'Found'
+                        Version = '1.0'; ModuleVersion = [version]'1.0'; PrereleaseLabel = $null; PublishedDate = $null; Error = $null; Dependencies = @()
+                    }
+                })
+            $pool = [runspacefactory]::CreateRunspacePool(1, 1); $pool.Open(); $ps.RunspacePool = $pool
+            $lock = [System.Threading.SemaphoreSlim]::new(1, 1)
+            $request = [pscustomobject]@{ Name = 'MMOne'; InstalledVersion = '1.0'; InstalledVersions = @('1.0', '0.9') }
+            $task = [pscustomobject]@{ PowerShell = $ps; Handle = $ps.BeginInvoke(); Names = @('MMOne'); Repository = 'PSGallery'; Prerelease = $false; Collected = $false
+                Installed = @{ MMOne = Get-MMInstalledKey $request } }
+            $job = [pscustomobject]@{ Tasks = @($task); Results = [System.Collections.Generic.List[object]]::new(); Pool = $pool; Lock = $lock; Total = 1; Done = 0 }
+            while (-not $task.Handle.IsCompleted) { Start-Sleep -Milliseconds 20 }
+
+            (Receive-MMGalleryLookup -Job $job).Installed | Should -Be '1.0|0.9,1.0'
+            $job.Pool | Should -BeNullOrEmpty
+            $job.Lock | Should -BeNullOrEmpty
+            { $lock.Wait(0) } | Should -Throw   # disposed
+        }
+    }
+
     It 'Looks modules up in parallel and collects every result' {
         # A repository that isn't registered fails at once, without going to the network.
         InModuleScope ModuleManager {
@@ -388,6 +433,8 @@ Describe 'Start-MMGalleryLookup, Receive-MMGalleryLookup and Wait-MMGalleryLooku
             $requests = foreach ($n in 'MMOne', 'MMTwo', 'MMThree') { [pscustomobject]@{ Name = $n; Repository = 'MMNoSuchRepository'; Prerelease = $false } }
             $job = Start-MMGalleryLookup -Request $requests -ThrottleLimit 2 -BatchSize 2
             $job.Tasks.Count | Should -Be 2
+            $job.Tasks[0].Installed['MMOne'] | Should -Be '|'
+            $job.Lock | Should -Not -BeNullOrEmpty
             $results = @(Wait-MMGalleryLookup -Job $job)
             $results.Count | Should -Be 3
             @($results | ForEach-Object { $_.RequestedName } | Sort-Object) | Should -Be @('MMOne', 'MMThree', 'MMTwo')

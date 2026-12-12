@@ -35,6 +35,7 @@ function Start-MMGalleryLookup {
         Tasks   = [System.Collections.Generic.List[object]]::new()
         Results = [System.Collections.Generic.List[object]]::new()
         Pool    = $null
+        Lock    = $null
         Total   = @($Request).Count
         Done    = 0
     }
@@ -79,15 +80,18 @@ function Start-MMGalleryLookup {
     $job.Pool = $pool
     # PowerShellGet's commands take turns holding this, as PackageManagement fails when used in parallel.
     $lock = [System.Threading.SemaphoreSlim]::new(1, 1)
+    $job.Lock = $lock
 
     foreach ($group in $groups) {
         $first = $group.Group[0]
         $names = @($group.Group | ForEach-Object { $_.Name })
         $installed = @{}
         $installedAll = @{}
+        $installedKey = @{}
         foreach ($r in $group.Group) {
             if ($r.PSObject.Properties['InstalledVersion'] -and $r.InstalledVersion) { $installed[$r.Name] = [string]$r.InstalledVersion }
             if ($r.PSObject.Properties['InstalledVersions'] -and $r.InstalledVersions) { $installedAll[$r.Name] = [string[]]@($r.InstalledVersions) }
+            $installedKey[$r.Name] = Get-MMInstalledKey $r
         }
         # A NuGet v2 feed answers a whole batch in one request, so it takes bigger batches.
         $api = Get-MMRepositoryApi -Name $first.Repository
@@ -107,6 +111,8 @@ function Start-MMGalleryLookup {
                     Repository = $first.Repository
                     Prerelease = [bool]$first.Prerelease
                     Collected  = $false
+                    # Which versions each module was looked up for, recorded on its result (see Get-MMCachedResult).
+                    Installed  = $installedKey
                 })
         }
     }
