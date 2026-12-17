@@ -68,6 +68,14 @@ Update-ManagedModule * -WhatIf
 
 Shows what would be updated without installing anything.
 
+### EXAMPLE 4
+```
+Get-ManagedModuleUpdate -Outdated | Update-ManagedModule -RemoveOldVersions -WhatIf
+```
+
+Shows which modules would be updated, and which old versions would then be removed and
+how much space that would free, without changing anything.
+
 ## PARAMETERS
 
 ### -Name
@@ -136,6 +144,8 @@ Accept wildcard characters: False
 ### -RemoveOldVersions
 After updating, uninstall the older versions of the updated modules (and of any
 dependencies installed with them), except versions other installed modules depend on.
+With -WhatIf, also says which old versions it would remove (not including those of
+dependencies the updates would install, which can't be known until they're installed).
 
 ```yaml
 Type: SwitchParameter
