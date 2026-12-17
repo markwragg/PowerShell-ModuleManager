@@ -8,6 +8,10 @@ function Remove-MMOldVersion {
         versions that other installed modules depend on, are skipped with a warning unless -Force
         is used. All scopes are counted when working out which versions are newest, but only
         versions in -Scope are removed. Outputs the installations that were removed.
+
+        -Planned adds versions that aren't installed yet, as if they were: Update-ManagedModule
+        -RemoveOldVersions -WhatIf passes the versions it would install, so the old versions it
+        says it would remove are the ones a real update would. Planned versions are never removed.
     #>
     [CmdletBinding()]
     [OutputType('ModuleManager.InstalledVersion')]
@@ -18,11 +22,12 @@ function Remove-MMOldVersion {
         [string[]]$Scope,
         [switch]$Force,
         [hashtable]$Tally,
+        [object[]]$Planned,
         [Parameter(Mandatory)]
         [System.Management.Automation.PSCmdlet]$Cmdlet
     )
 
-    $all = @(Get-MMInstalledVersion -IncludeSystem)
+    $all = @(Get-MMInstalledVersion -IncludeSystem) + @($Planned | Where-Object { $_ })
     $old = Get-MMOldVersion -Installation $all -Name $Name -Keep $Keep -Scope $Scope -Force:$Force
 
     foreach ($i in $old.System) { Write-Verbose "Skipping $($i.Name) $($i.Version): ships with PowerShell or Windows." }
@@ -49,6 +54,7 @@ function Remove-MMOldVersion {
     }
 
     foreach ($i in $old.Removable) {
+        if ($i.PSObject.Properties['IsPlanned'] -and $i.IsPlanned) { continue }
         if (Remove-MMInstallation -Installation $i -Cmdlet $Cmdlet -Force:$Force -Tally $Tally) { $i }
     }
 }

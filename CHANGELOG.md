@@ -1,5 +1,9 @@
 # Change Log
 
+## !Deploy
+
+* [fix] `Update-ManagedModule -RemoveOldVersions -WhatIf` said which modules it would update, but not which old versions it would then remove. It now says both, with each version's size and a summary such as `What if: Removing 12 versions would free 1.25 GB.`, as `Uninstall-ManagedModule -OldVersions -WhatIf` does. The versions it lists are those a real update would remove, including the version installed now, and leave out old versions that other installed modules (or the new versions) depend on. Dependencies that the updates would install aren't known until they're installed, so their old versions aren't listed.
+
 ## [1.0.0] - 2026-12-12
 
 * [feature] The first stable release. Command names, parameters and output properties won't change in a way that breaks scripts before 2.0.

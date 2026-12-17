@@ -69,6 +69,21 @@ Describe 'Update-ManagedModule' {
         Should -Invoke -ModuleName ModuleManager Invoke-MMInstall -Times 0 -Exactly
     }
 
+    It 'With -RemoveOldVersions -WhatIf, also says which old versions it would remove, including the one installed now' {
+        Mock -ModuleName ModuleManager Test-MMShouldProcess { $false }
+        $before = @(Get-ManagedModule MMAlpha -AllVersions).Count
+        Update-ManagedModule MMAlpha -RemoveOldVersions -WhatIf -InformationVariable info
+        Should -Invoke -ModuleName ModuleManager Test-MMShouldProcess -Times 1 -Exactly -ParameterFilter { $Action -eq 'Update module' -and $Target -like 'MMAlpha * -> 2.0.0 *' }
+        foreach ($v in '2.0.0-beta1', '1.1.0', '1.0.0') {
+            Should -Invoke -ModuleName ModuleManager Test-MMShouldProcess -Times 1 -Exactly -ParameterFilter { $Action -eq 'Uninstall module version' -and $Target -like "MMAlpha $v,*" }
+        }
+        # The version it would install is never offered for removal.
+        Should -Invoke -ModuleName ModuleManager Test-MMShouldProcess -Times 0 -Exactly -ParameterFilter { $Target -like '*would be installed*' }
+        ($info | Out-String) | Should -Match 'What if: Removing \d+ versions would free'
+        Should -Invoke -ModuleName ModuleManager Invoke-MMInstall -Times 0 -Exactly
+        @(Get-ManagedModule MMAlpha -AllVersions).Count | Should -Be $before
+    }
+
     Context 'Dependencies' {
 
         BeforeEach {

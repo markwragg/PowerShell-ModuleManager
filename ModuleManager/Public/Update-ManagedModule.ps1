@@ -48,6 +48,8 @@ function Update-ManagedModule {
     .PARAMETER RemoveOldVersions
         After updating, uninstall the older versions of the updated modules (and of any
         dependencies installed with them), except versions other installed modules depend on.
+        With -WhatIf, also says which old versions it would remove (not including those of
+        dependencies the updates would install, which can't be known until they're installed).
 
     .PARAMETER TrustRepository
         Don't prompt when installing from an untrusted repository.
@@ -72,6 +74,12 @@ function Update-ManagedModule {
         Update-ManagedModule * -WhatIf
 
         Shows what would be updated without installing anything.
+
+    .EXAMPLE
+        Get-ManagedModuleUpdate -Outdated | Update-ManagedModule -RemoveOldVersions -WhatIf
+
+        Shows which modules would be updated, and which old versions would then be removed and
+        how much space that would free, without changing anything.
     #>
     [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'Medium')]
     [OutputType('ModuleManager.ModuleInfo')]
@@ -131,6 +139,8 @@ function Update-ManagedModule {
         $total = $pending.Count
         $done = 0
         $versions = $null
+        # With -WhatIf -RemoveOldVersions, the versions that would be installed.
+        $planned = [System.Collections.Generic.List[object]]::new()
 
         # With -PassThru, each module is output as soon as it's updated (with any dependencies
         # installed with it), so callers can report progress as it happens. With -RemoveOldVersions,
@@ -184,7 +194,24 @@ function Update-ManagedModule {
 
                 $isPre = $latest -match '-'
                 $target = "$($u.Name) $($u.InstalledVersion) -> $latest ($targetScope, from $($u.Repository)$(if ($needsAdmin) { ', needs administrator' }))"
-                if (-not (Test-MMShouldProcess $PSCmdlet $target 'Update module')) { continue }
+                if (-not (Test-MMShouldProcess $PSCmdlet $target 'Update module')) {
+                    # With -WhatIf, note the version it would install, so -RemoveOldVersions can say
+                    # which old versions it would then remove.
+                    if ($RemoveOldVersions -and ($WhatIfPreference -or $script:MMTuiWhatIf)) {
+                        # A copy of the newest installed version, so it has every property the others do.
+                        $bound = ConvertTo-MMVersionBound $latest
+                        $stand = $u.Installations[0].PSObject.Copy()
+                        $props = @{
+                            Version = [string]$latest; ModuleVersion = $bound.Version; Prerelease = $bound.Prerelease
+                            Scope = $targetScope; Repository = $u.Repository; IsLoaded = $false; IsPlanned = $true
+                            ModuleBase = "(would be installed)\$($u.Name)\$latest"
+                            Dependencies = @($(if ($u.PSObject.Properties['LatestDependencies']) { $u.LatestDependencies }))
+                        }
+                        foreach ($p in $props.Keys) { $stand | Add-Member -NotePropertyName $p -NotePropertyValue $props[$p] -Force }
+                        $planned.Add($stand)
+                    }
+                    continue
+                }
 
                 $percent = [int](100 * $done / [Math]::Max($total, 1))
                 Write-Progress -Activity $activity -Status "$($done + 1) of $total`: $($u.Name) $($u.InstalledVersion) -> $latest" `
@@ -230,6 +257,13 @@ function Update-ManagedModule {
             if ($RemoveOldVersions -and $updated.Count) {
                 Write-Progress -Activity $activity -Status 'Removing old versions' -PercentComplete 100
                 Uninstall-ManagedModule -Name @($updated.Keys) -OldVersions -Confirm:$false -WhatIf:$false
+            }
+            # With -WhatIf nothing was installed: say what would be removed once it was. Versions
+            # the updates would install as dependencies can't be known, so aren't included.
+            elseif ($RemoveOldVersions -and $planned.Count) {
+                $tally = @{ Removed = 0; Bytes = 0L; WhatIf = 0; WhatIfBytes = 0L }
+                Remove-MMOldVersion -Name @($planned.ToArray().Name) -Planned $planned.ToArray() -Tally $tally -Cmdlet $PSCmdlet | Out-Null
+                Write-MMRemovalSummary -Tally $tally -Cmdlet $PSCmdlet
             }
         }
         finally { Write-Progress -Activity $activity -Completed }
