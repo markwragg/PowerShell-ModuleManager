@@ -17,6 +17,11 @@ function Add-MMTuiLogLines {
         $status = "$spin running $(Format-MMElapsed ([datetime]::UtcNow - $task.Started))"
         $title = $task.Title
     }
+    elseif ($State['Notes']) {
+        $status = "$('|/-\'[$State.Spinner % 4]) fetching"
+        $title = ''
+        if ($State.Log.Count) { $title = [string]$State.Log[0].Text }
+    }
     else {
         $status = 'finished'
         $title = ''

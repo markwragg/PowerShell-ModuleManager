@@ -401,13 +401,14 @@ function Show-ModuleManager {
             while (-not $state.Quit) {
                 if ($state.Job -and (Receive-MMTuiLookup $state)) { Update-MMTuiVisible $state; $dirty = $true }
                 if ($state.Task -and (Receive-MMTuiTask $state)) { $dirty = $true }
+                if ($state.Notes -and (Receive-MMTuiReleaseNotes $state)) { $dirty = $true }
                 if ($state.Detail -and $state.Mode -ne 'list' -and (Update-MMTuiDetailSize $state)) { $dirty = $true }
                 if ($state.Mode -eq 'list' -and (Update-MMTuiReclaimable $state)) {
                     # Sorted by Reclaimable, the list is sorted again once it's all worked out.
                     Update-MMTuiVisible $state -IfChanged
                     $dirty = $true
                 }
-                if ($state.Job -or $state.Task) {
+                if ($state.Job -or $state.Task -or $state.Notes) {
                     if (([datetime]::UtcNow - $lastSpin).TotalMilliseconds -ge 150) {
                         $state.Spinner++; $lastSpin = [datetime]::UtcNow; $dirty = $true
                     }
@@ -437,6 +438,7 @@ function Show-ModuleManager {
             Stop-MMTuiTask $state -Closing
             Stop-MMTuiLookup $state -Closing
             Stop-MMTuiReclaimable $state
+            Stop-MMTuiReleaseNotes $state
             Disable-MMTuiMouse $state.Mouse
             Exit-MMTuiScreen
             $script:MMTuiHyperlink = $false

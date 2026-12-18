@@ -118,3 +118,87 @@ Describe 'Release notes in the output pane' {
         }
     }
 }
+
+Describe 'Update release notes in the terminal UI' {
+
+    BeforeAll {
+        InModuleScope ModuleManager {
+            # A finished fetch, as Show-MMTuiReleaseNotes starts one, that outputs $Output (or throws $Throw).
+            function script:Set-FakeNotesJob([hashtable]$State, [object[]]$Output, [string]$Throw) {
+                $ps = [powershell]::Create().AddScript({ param($Output, $Throw) if ($Throw) { throw $Throw }; $Output }).AddArgument($Output).AddArgument($Throw)
+                $handle = $ps.BeginInvoke()
+                while (-not $handle.IsCompleted) { Start-Sleep -Milliseconds 10 }
+                $row = [pscustomobject]@{ Name = 'MMThing'; Result = [pscustomobject]@{ ReleaseNotes = 'Only the latest' } }
+                $State.Notes = @{ PowerShell = $ps; Handle = $handle; Row = $row; Installed = '1.0.0'; Version = '1.4.0' }
+                $State.Log.Clear(); $State.Log.Add(@{ Text = 'Release notes: MMThing 1.0.0 -> 1.4.0'; Style = 'Cyan' })
+                $State.LogOpen = $true
+            }
+            function script:New-FakeNote([string]$Version, [string]$Notes) {
+                [pscustomobject]@{ Version = $Version; Published = [datetime]'2025-06-01'; ReleaseNotes = $Notes }
+            }
+        }
+    }
+
+    BeforeEach {
+        $script:State = InModuleScope ModuleManager -Parameters @{ Options = $TuiOptions } { New-MMTuiState -Options $Options }
+    }
+
+    It 'Fetches them in the background when there is an update, saying so meanwhile' {
+        InModuleScope ModuleManager -Parameters @{ s = $State } {
+            Mock Get-MMUpdateReleaseNote { }
+            $row = [pscustomobject]@{ Name = 'MMThing'; Status = 'UpdateAvailable'; Info = [pscustomobject]@{ Version = '1.0.0' }
+                Result = [pscustomobject]@{ Name = 'MMThing'; Version = '1.4.0'; Repository = 'PSGallery'; ReleaseNotes = 'x' } }
+            Show-MMTuiReleaseNotes $s $row
+            try {
+                $s.Notes | Should -Not -BeNullOrEmpty
+                $s.Message | Should -Be 'Fetching update release notes for MMThing...'
+                $s.Log.Text | Should -Be @('Release notes: MMThing 1.0.0 -> 1.4.0', 'Fetching update release notes...')
+            }
+            finally { Stop-MMTuiReleaseNotes $s }
+            $s.Notes | Should -BeNullOrEmpty
+        }
+    }
+
+    It 'Shows each version under a heading, newest first, and versions with the same notes once' {
+        InModuleScope ModuleManager -Parameters @{ s = $State } {
+            Set-FakeNotesJob $s @((New-FakeNote '1.4.0' 'Fixed `this`.'), (New-FakeNote '1.3.0' 'See the change log'), (New-FakeNote '1.2.0' 'See the change log'), (New-FakeNote '1.1.0' ''))
+            Receive-MMTuiReleaseNotes $s | Should -BeTrue
+            $s.Notes | Should -BeNullOrEmpty
+            @($s.Log | ForEach-Object { [string]$_.Text }) | Should -Be @(
+                'Release notes: MMThing 1.0.0 -> 1.4.0'
+                '1.4.0 (2025-06-01)', 'Fixed `this`.', ''
+                '1.2.0 - 1.3.0 (2025-06-01)', 'See the change log', ''
+                '1.1.0 (2025-06-01)', 'No release notes.'
+            )
+            $s.Log[2]['Markdown'] | Should -BeTrue
+            $s.Message | Should -BeLike 'Release notes for the 4 versions in MMThing''s update.*'
+        }
+    }
+
+    It 'Shows the latest version''s notes, and why, when they can''t be fetched' {
+        InModuleScope ModuleManager -Parameters @{ s = $State } {
+            Set-FakeNotesJob $s -Throw 'The repository is offline'
+            Receive-MMTuiReleaseNotes $s | Should -BeTrue
+            $s.Log[1].Text | Should -BeLike "Couldn't fetch the release notes of every version in the update (*The repository is offline*), so these are only 1.4.0's."
+            $s.Log[1].Style | Should -Be 'Yellow'
+            $s.Log[3].Text | Should -Be 'Only the latest'
+        }
+    }
+
+    It 'Leaves the pane closed if it was closed meanwhile, and leaves an action''s output alone' {
+        InModuleScope ModuleManager -Parameters @{ s = $State } {
+            Set-FakeNotesJob $s @(New-FakeNote '1.4.0' 'Notes')
+            $s.LogOpen = $false
+            Receive-MMTuiReleaseNotes $s | Should -BeTrue
+            $s.LogOpen | Should -BeFalse
+            $s.Message | Should -BeLike '*ready: press L to show them.'
+
+            Set-FakeNotesJob $s @(New-FakeNote '1.4.0' 'Notes')
+            $s.Task = [pscustomobject]@{ Title = 'Updating' }
+            $s.Log.Clear(); $s.Log.Add(@{ Text = 'Updating'; Style = $null })
+            Receive-MMTuiReleaseNotes $s | Should -BeFalse
+            $s.Log.Text | Should -Be @('Updating')
+            $s.Notes | Should -BeNullOrEmpty
+        }
+    }
+}

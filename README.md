@@ -197,7 +197,7 @@ view says what the hold is.
 | M | Move everything selected (or the current module) to the other scope: CurrentUser to AllUsers or back. Needs administrator rights (see below) | Move the selected versions (or the current one) to the other scope |
 | O | Remove old versions, keeping the newest | Same, for this module |
 | P | | Open the module's project page (or its PowerShell Gallery page) in the browser |
-| N | Show the release notes of the module's latest version in the output pane | Same |
+| N | Show the release notes of the module's update in the output pane: every version after the one installed, newest first (or the latest version's, with no update) | Same |
 | L | Show or hide the output pane | Same |
 | [ ] | Scroll the output pane back and forward | Same |
 | / | Filter by name or description. Start with `n:` to match only names, or `d:` only descriptions | |
