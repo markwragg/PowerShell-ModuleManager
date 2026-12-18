@@ -45,3 +45,17 @@ Describe 'Get-MMUpdateStatus with holds' {
         }
     }
 }
+
+Describe 'Get-MMSettingsPath' {
+
+    It 'Is $HOME/.modulemanager/settings.json, unless MODULEMANAGER_SETTINGS_PATH says otherwise' {
+        $saved = $env:MODULEMANAGER_SETTINGS_PATH
+        try {
+            $env:MODULEMANAGER_SETTINGS_PATH = $null
+            InModuleScope ModuleManager { Get-MMSettingsPath } | Should -Be ([IO.Path]::Combine($HOME, '.modulemanager', 'settings.json'))
+            $env:MODULEMANAGER_SETTINGS_PATH = 'TestDrive:\elsewhere.json'
+            InModuleScope ModuleManager { Get-MMSettingsPath } | Should -Be 'TestDrive:\elsewhere.json'
+        }
+        finally { $env:MODULEMANAGER_SETTINGS_PATH = $saved }
+    }
+}

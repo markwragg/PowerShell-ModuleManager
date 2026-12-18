@@ -12,9 +12,8 @@ function Set-ManagedModuleHold {
         at 13.* updates it to the newest 13.x version, but not to 14.0. Without -Version it isn't
         updated at all.
 
-        Holds are kept for the current user, in settings.json in %APPDATA%\ModuleManager on
-        Windows (~/.config/ModuleManager elsewhere), and apply in every PowerShell session and
-        edition. Setting a hold on a name that already has one replaces it.
+        Holds are kept for the current user, in $HOME/.modulemanager/settings.json, and apply in
+        every PowerShell session and edition. Setting a hold on a name that already has one replaces it.
 
     .PARAMETER Name
         The module name to hold. Wildcards are supported, such as Az.* to hold every Az module;
