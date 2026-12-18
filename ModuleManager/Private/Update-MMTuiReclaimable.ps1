@@ -44,7 +44,7 @@ function Update-MMTuiReclaimable {
         # rows have them, so there's no need to scan again.
         $o = $State.Options
         $installs = $null
-        if ((@($o.Name) -join '') -eq '*' -and -not $o.Scope) { $installs = @(foreach ($r in $State.Rows) { @($r.Info.Installations) }) }
+        if ((@($o.Name) -join '') -eq '*' -and -not $o.Scope -and -not $o['Exclude']) { $installs = @(foreach ($r in $State.Rows) { @($r.Info.Installations) }) }
 
         $iss = [initialsessionstate]::CreateDefault2()
         if (Test-MMIsWindows) {

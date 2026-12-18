@@ -127,6 +127,10 @@ function Show-ModuleManager {
         names, or objects with a Name property, such as the output of Get-ManagedModuleUpdate,
         Get-ManagedModule or Get-Module.
 
+    .PARAMETER Exclude
+        Leave out modules with these names. Wildcards are supported: modman -Exclude Az.* shows
+        every module but the Az ones.
+
     .PARAMETER Scope
         Only show modules in these scopes.
 
@@ -259,6 +263,9 @@ function Show-ModuleManager {
         [SupportsWildcards()]
         [string[]]$Name = '*',
 
+        [SupportsWildcards()]
+        [string[]]$Exclude,
+
         [ValidateSet('CurrentUser', 'AllUsers', 'System', 'Other')]
         [string[]]$Scope,
 
@@ -342,6 +349,7 @@ function Show-ModuleManager {
 
         $state = New-MMTuiState -Options @{
             Name              = [string[]]$names
+            Exclude           = $Exclude
             Scope             = $Scope
             IncludeSystem     = [bool]$IncludeSystem
             IncludePrerelease = [bool]$IncludePrerelease

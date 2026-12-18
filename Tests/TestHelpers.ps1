@@ -208,4 +208,4 @@ function Set-FakeGalleryCache {
 }
 
 # Options for New-MMTuiState (pass into InModuleScope with -Parameters @{ Options = $TuiOptions }).
-$TuiOptions = @{ Name = '*'; Scope = $null; IncludeSystem = $false; IncludePrerelease = $false; Repository = $null; ThrottleLimit = 4 }
+$TuiOptions = @{ Name = '*'; Exclude = $null; Scope = $null; IncludeSystem = $false; IncludePrerelease = $false; Repository = $null; ThrottleLimit = 4 }

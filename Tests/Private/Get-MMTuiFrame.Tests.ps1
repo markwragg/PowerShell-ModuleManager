@@ -276,6 +276,25 @@ Describe 'Get-MMTuiFrame' {
 
         AfterAll { Reset-FakeModules }
 
+        It 'Leaves out modules in -Exclude, but counts their dependencies when working out what can be removed' {
+            InModuleScope ModuleManager -Parameters @{ Options = $TuiOptions } {
+                $all = New-MMTuiState -Options $Options
+                Update-MMTuiRows $all
+                $options = $Options.Clone()
+                $options.Exclude = @('MMRoll', 'MMRoll.Extra', 'MMA*')
+                $s = New-MMTuiState -Options $options
+                Update-MMTuiRows $s
+                $s.Rows.Name | Should -Not -Contain 'MMRoll'
+                $s.Rows.Name | Should -Not -Contain 'MMAlpha'
+                $s.Rows.Name | Should -Contain 'MMRoll.Core'
+
+                foreach ($state in $all, $s) { $state.Group = $false; $state.View = 2; Update-MMTuiVisible $state; Wait-Reclaim $state }
+                # MMRoll needs MMRoll.Core 1.0.0 and 2.0.0, so leaving MMRoll out of the list doesn't make them removable.
+                Get-MMTuiReclaimText $s ($s.Rows | Where-Object Name -EQ 'MMRoll.Core') |
+                    Should -Be (Get-MMTuiReclaimText $all ($all.Rows | Where-Object Name -EQ 'MMRoll.Core'))
+            }
+        }
+
         It 'Shows in the Multiple versions view what removing old versions would free, once it is worked out' {
             InModuleScope ModuleManager -Parameters @{ Options = $TuiOptions } {
                 $s = New-MMTuiState -Options $Options

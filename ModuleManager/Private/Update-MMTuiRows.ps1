@@ -17,6 +17,8 @@ function Update-MMTuiRows {
             })
     }
     else { $modules = @(Group-MMInstallation -Installation @(Get-MMInstalledVersion -Name $o.Name -Scope $o.Scope -IncludeSystem:$o.IncludeSystem)) }
+    # Left out here rather than by the scan, so it works with another computer's ModuleManager, whatever its version.
+    if ($o['Exclude']) { $modules = @($modules | Where-Object { -not (Test-MMNameMatch -Name $_.Name -Pattern $o['Exclude']) }) }
     $State.Rows = @(foreach ($m in $modules) {
             # Unique, unlike Name: different modules can share a name (see Group-MMInstallation).
             $key = $m.Name.ToLowerInvariant()
