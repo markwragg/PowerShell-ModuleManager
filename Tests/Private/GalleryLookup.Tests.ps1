@@ -716,3 +716,62 @@ Describe 'Test-MMIsAdmin' {
         }
     }
 }
+
+Describe 'The repository lookup script, inside a version range' {
+
+    It 'With PSResourceGet, returns the newest version in the range, and the newest of all' {
+        InModuleScope ModuleManager {
+            Mock Find-PSResource {
+                foreach ($v in '1.0.0', '1.4.0', '2.1.0') {
+                    [pscustomobject]@{ Name = 'MMThing'; Version = [version]$v; Prerelease = ''; PublishedDate = [datetime]'2025-01-01'; Dependencies = @(); ReleaseNotes = "Notes $v" }
+                }
+            }
+            $r = & $script:MMLookupScript -Names 'MMThing' -Repository 'PSGallery' -Prerelease $false -Backend 'PSResourceGet' -LookupRange '[1.*]'
+            $r.Status | Should -Be 'Found'
+            $r.Version | Should -Be '1.4.0'
+            $r.NewestVersion | Should -Be '2.1.0'
+            $r.VersionRange | Should -Be '[1.*]'
+            $r.ReleaseNotes | Should -Be 'Notes 1.4.0'
+            Should -Invoke Find-PSResource -Times 1 -Exactly -ParameterFilter { $Version -eq '*' }
+        }
+    }
+
+    It 'Returns no version when none is in the range, with the newest it holds back' {
+        InModuleScope ModuleManager {
+            Mock Find-PSResource { [pscustomobject]@{ Name = 'MMThing'; Version = [version]'3.0.0'; Prerelease = ''; PublishedDate = $null; Dependencies = @() } }
+            $r = & $script:MMLookupScript -Names 'MMThing' -Repository 'PSGallery' -Prerelease $false -Backend 'PSResourceGet' -LookupRange '[1.*]'
+            $r.Status | Should -Be 'Found'
+            $r.Version | Should -BeNullOrEmpty
+            $r.NewestVersion | Should -Be '3.0.0'
+        }
+    }
+
+    It 'From a NuGet v2 feed, lists every version, skips unlisted ones, and fetches the one picked' {
+        InModuleScope ModuleManager {
+            $script:MMTestVersions = @'
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:d="http://schemas.microsoft.com/ado/2007/08/dataservices" xmlns:m="http://schemas.microsoft.com/ado/2007/08/dataservices/metadata">
+  <entry><m:properties><d:Id>MMThing</d:Id><d:Version>1.2.0</d:Version><d:Published m:type="Edm.DateTime">2025-01-01T00:00:00</d:Published></m:properties></entry>
+  <entry><m:properties><d:Id>MMThing</d:Id><d:Version>1.9.0</d:Version><d:Published m:type="Edm.DateTime">1900-01-01T00:00:00</d:Published></m:properties></entry>
+  <entry><m:properties><d:Id>MMThing</d:Id><d:Version>2.0.0</d:Version><d:Published m:type="Edm.DateTime">2025-03-01T00:00:00</d:Published></m:properties></entry>
+</feed>
+'@
+            Mock Invoke-RestMethod { }
+            Mock Invoke-RestMethod { ([xml]$script:MMTestVersions).feed.entry } -ParameterFilter { $Uri -like '*FindPackagesById*' }
+            Mock Invoke-RestMethod {
+                [xml]@'
+<entry xmlns="http://www.w3.org/2005/Atom" xmlns:d="http://schemas.microsoft.com/ado/2007/08/dataservices" xmlns:m="http://schemas.microsoft.com/ado/2007/08/dataservices/metadata"><m:properties>
+  <d:Id>MMThing</d:Id><d:Version>1.2.0</d:Version><d:Published m:type="Edm.DateTime">2025-01-01T00:00:00</d:Published>
+  <d:Dependencies></d:Dependencies><d:GUID m:null="true" /><d:ReleaseNotes>  Fixed things  </d:ReleaseNotes>
+</m:properties></entry>
+'@
+            } -ParameterFilter { $Uri -like '*Packages(Id=*' }
+            Mock Find-Module { }
+            $r = & $script:MMLookupScript -Names 'MMThing' -Repository 'PSGallery' -Prerelease $false -Backend 'PowerShellGet' -ApiUrl 'https://feed.invalid/api/v2' -LookupRange '[1.*]'
+            $r.Version | Should -Be '1.2.0'
+            $r.NewestVersion | Should -Be '2.0.0'
+            $r.ReleaseNotes | Should -Be 'Fixed things'
+            Should -Invoke Invoke-RestMethod -Times 1 -Exactly -ParameterFilter { [uri]::UnescapeDataString($Uri) -like "*/Packages(Id='MMThing',Version='1.2.0')*" }
+            Should -Invoke Find-Module -Times 0 -Exactly
+        }
+    }
+}

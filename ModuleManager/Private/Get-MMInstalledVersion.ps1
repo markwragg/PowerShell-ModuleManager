@@ -10,6 +10,8 @@ function Get-MMInstalledVersion {
     [CmdletBinding()]
     param(
         [string[]]$Name = '*',
+        # Names (wildcards allowed) to leave out.
+        [string[]]$Exclude,
         [string[]]$Scope,
         [switch]$IncludeSystem
     )
@@ -45,6 +47,7 @@ function Get-MMInstalledVersion {
         foreach ($moduleDir in $moduleDirs) {
             $moduleName = [IO.Path]::GetFileName($moduleDir)
             if (-not (Test-MMNameMatch -Name $moduleName -Pattern $Name)) { continue }
+            if ($Exclude -and (Test-MMNameMatch -Name $moduleName -Pattern $Exclude)) { continue }
 
             $found = [System.Collections.Generic.List[object]]::new()
             $subDirs = @()

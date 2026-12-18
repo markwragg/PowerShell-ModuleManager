@@ -4,6 +4,9 @@ function Get-MMRegisteredRepository {
         Returns the names of the registered repositories, cached after the first call.
     #>
     if ($null -eq $script:MMRepositories) {
+        # Loading PowerShellGet in Windows PowerShell writes dozens of verbose lines, which -Verbose
+        # on a ModuleManager command would show.
+        $VerbosePreference = 'SilentlyContinue'
         $names = @()
         try {
             switch (Get-MMBackend) {

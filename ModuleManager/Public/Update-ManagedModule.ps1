@@ -34,7 +34,12 @@ function Update-ManagedModule {
 
     .PARAMETER Name
         One or more module names. Wildcards are supported. Accepts pipeline input from
-        Get-ManagedModule and Get-ManagedModuleUpdate.
+        Get-ManagedModule and Get-ManagedModuleUpdate. A name (not a wildcard pattern) that isn't
+        installed is an error.
+
+    .PARAMETER Exclude
+        Leave out modules with these names. Wildcards are supported. For example,
+        Update-ManagedModule * -Exclude Az* updates everything but Az.
 
     .PARAMETER Scope
         Install the new version into this scope instead of the existing one.
@@ -44,6 +49,14 @@ function Update-ManagedModule {
 
     .PARAMETER IncludePrerelease
         Allow updating to a prerelease version.
+
+    .PARAMETER NoMajor
+        Don't update to a new major version (such as 2.x to 3.0), which by convention is where
+        breaking changes go: update to the newest version of the major version installed instead,
+        if there's a newer one.
+
+    .PARAMETER IgnoreHold
+        Update held modules too (see Set-ManagedModuleHold), to their newest version.
 
     .PARAMETER RemoveOldVersions
         After updating, uninstall the older versions of the updated modules (and of any
@@ -71,6 +84,11 @@ function Update-ManagedModule {
         Updates every module that has a newer version available, then removes the old versions.
 
     .EXAMPLE
+        Update-ManagedModule * -NoMajor -Exclude Pester
+
+        Updates every module except Pester, staying on the major version each is on.
+
+    .EXAMPLE
         Update-ManagedModule * -WhatIf
 
         Shows what would be updated without installing anything.
@@ -89,12 +107,19 @@ function Update-ManagedModule {
         [SupportsWildcards()]
         [string[]]$Name,
 
+        [SupportsWildcards()]
+        [string[]]$Exclude,
+
         [ValidateSet('CurrentUser', 'AllUsers')]
         [string]$Scope,
 
         [string]$Repository,
 
         [switch]$IncludePrerelease,
+
+        [switch]$NoMajor,
+
+        [switch]$IgnoreHold,
 
         [switch]$RemoveOldVersions,
 
@@ -106,7 +131,8 @@ function Update-ManagedModule {
     begin { $names = [System.Collections.Generic.List[string]]::new() }
     process { foreach ($n in $Name) { $names.Add($n) } }
     end {
-        $updates = @(Get-ManagedModuleUpdate -Name $names -Repository $Repository -IncludePrerelease:$IncludePrerelease)
+        $updates = @(Get-ManagedModuleUpdate -Name $names -Exclude $Exclude -Repository $Repository -IncludePrerelease:$IncludePrerelease `
+                -NoMajor:$NoMajor -IgnoreHold:$IgnoreHold)
         $pending = [System.Collections.Generic.List[object]]::new()
         foreach ($u in $updates) {
             switch ($u.Status) {
@@ -115,6 +141,11 @@ function Update-ManagedModule {
                     # Says why when the repository's module of that name is a different one (see Get-MMDifferentModuleNote).
                     if ([string]$u.Error -like '*is a different module with the same name*') { Write-Verbose "$($u.Error) Skipping." }
                     else { Write-Verbose "$($u.Name) was not found in $($u.Repository); skipping." }
+                }
+                'Held' {
+                    $why = ''
+                    if ($u.HoldReason -eq '-NoMajor') { $why = ' (-NoMajor)' } elseif ($u.HoldReason) { $why = " ($($u.HoldReason))" }
+                    Write-Verbose "$($u.Name) $($u.InstalledVersion) is held at $($u.Hold)$why, so it isn't updated to $($u.LatestVersion); skipping. Use -IgnoreHold to update it anyway."
                 }
                 'Unlisted' { Write-Verbose "$($u.Name) has been unlisted from $($u.Repository); skipping." }
                 'VersionUnlisted' { Write-Verbose "$($u.Name) $($u.InstalledVersion) has been unlisted from $($u.Repository), and there's no newer version; skipping." }

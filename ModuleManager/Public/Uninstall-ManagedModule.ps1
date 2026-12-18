@@ -43,6 +43,10 @@ function Uninstall-ManagedModule {
         versions to remove from Get-ManagedModule -AllVersions. Versions that ship with
         PowerShell or Windows don't count, as they're never removed.
 
+    .PARAMETER Exclude
+        Leave out modules with these names. Wildcards are supported. For example,
+        Uninstall-ManagedModule -OldVersions -Exclude Az* cleans up everything but Az.
+
     .PARAMETER Version
         Only remove these versions (for example '1.2.0' or '2.0.0-beta1'). Wildcards are supported.
 
@@ -106,6 +110,11 @@ function Uninstall-ManagedModule {
         [string[]]$Name,
 
         [Parameter(ParameterSetName = 'ByName')]
+        [Parameter(ParameterSetName = 'OldVersions')]
+        [SupportsWildcards()]
+        [string[]]$Exclude,
+
+        [Parameter(ParameterSetName = 'ByName')]
         [SupportsWildcards()]
         [string[]]$Version,
 
@@ -145,6 +154,7 @@ function Uninstall-ManagedModule {
         if ($PSCmdlet.ParameterSetName -eq 'ByName') {
             $matched = @($all | Where-Object {
                     (Test-MMNameMatch $_.Name $Name) -and
+                    -not ($Exclude -and (Test-MMNameMatch $_.Name $Exclude)) -and
                     (-not $Version -or (Test-MMNameMatch $_.Version $Version)) -and
                     (-not $Scope -or $Scope -contains $_.Scope)
                 })
@@ -180,7 +190,7 @@ function Uninstall-ManagedModule {
     end {
         if ($OldVersions) {
             if ($names.Count -eq 0) { $names.Add('*') }
-            $removed = Remove-MMOldVersion -Name $names.ToArray() -Keep $Keep -Scope $Scope -Force:$Force -Tally $tally -Cmdlet $PSCmdlet
+            $removed = Remove-MMOldVersion -Name $names.ToArray() -Exclude $Exclude -Keep $Keep -Scope $Scope -Force:$Force -Tally $tally -Cmdlet $PSCmdlet
             if ($PassThru) { $removed }
             Write-MMRemovalSummary -Tally $tally -Cmdlet $PSCmdlet
             return

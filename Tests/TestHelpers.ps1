@@ -19,10 +19,15 @@ function Initialize-MMTestEnvironment {
     $script:UserRoot = Join-Path $script:TestRoot 'user'
     $script:OtherRoot = Join-Path $script:TestRoot 'other'
     $script:SavedPath = $env:PSModulePath
+    # Holds (see Set-ManagedModuleHold) are kept in a settings file: the tests use their own, so
+    # your holds never change what they see, and theirs never reach you.
+    $script:SavedSettingsPath = $env:MODULEMANAGER_SETTINGS_PATH
+    $env:MODULEMANAGER_SETTINGS_PATH = Join-Path $script:TestRoot 'settings\settings.json'
 }
 
 function Clear-MMTestEnvironment {
     if ($script:SavedPath) { $env:PSModulePath = $script:SavedPath }
+    $env:MODULEMANAGER_SETTINGS_PATH = $script:SavedSettingsPath
     if ($script:TestRoot -and (Test-Path $script:TestRoot)) { Remove-Item $script:TestRoot -Recurse -Force }
     Remove-Module ModuleManager -Force -ErrorAction SilentlyContinue
 }

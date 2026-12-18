@@ -25,9 +25,9 @@ function Start-MMGalleryLookup {
     # request is kept, which is the main module's.
     $seen = @{}
     $Request = @(foreach ($r in $Request) {
-            $k = Get-MMCacheKey $r.Name $r.Repository $r.Prerelease
+            $k = Get-MMCacheKey $r.Name $r.Repository $r.Prerelease (Get-MMRequestRange $r)
             if ($seen.ContainsKey($k)) { continue }
-            $seen[$k] = $true
+            $seen[$k] = $r
             $r
         })
 
@@ -38,13 +38,15 @@ function Start-MMGalleryLookup {
         Lock    = $null
         Total   = @($Request).Count
         Done    = 0
+        # Each request by cache key, to give its result the request's hold (see Add-MMHoldInfo).
+        Requests = $seen
     }
 
     $pending = [System.Collections.Generic.List[object]]::new()
     foreach ($r in $Request) {
         $hit = $null
         if (-not $Refresh) { $hit = Get-MMCachedResult $r }
-        if ($hit) { $job.Results.Add($hit) } else { $pending.Add($r) }
+        if ($hit) { $job.Results.Add((Add-MMHoldInfo -Result $hit -Request $r)) } else { $pending.Add($r) }
     }
     $job.Done = $job.Results.Count
     if ($pending.Count -eq 0) { return $job }
@@ -52,11 +54,12 @@ function Start-MMGalleryLookup {
     $backend = Get-MMBackend
     if ($backend -eq 'None') {
         foreach ($r in $pending) {
-            $job.Results.Add([pscustomobject]@{
-                    RequestedName = $r.Name; Name = $r.Name; Repository = $r.Repository; Prerelease = $r.Prerelease
-                    Status = 'Error'; Version = $null; ModuleVersion = $null; PrereleaseLabel = $null; PublishedDate = $null
-                    Dependencies = @(); Error = 'Neither Microsoft.PowerShell.PSResourceGet nor PowerShellGet is available.'; CachedAt = [datetime]::UtcNow
-                })
+            $job.Results.Add((Add-MMHoldInfo -Request $r -Result ([pscustomobject]@{
+                            RequestedName = $r.Name; Name = $r.Name; Repository = $r.Repository; Prerelease = $r.Prerelease
+                            Status = 'Error'; Version = $null; ModuleVersion = $null; PrereleaseLabel = $null; PublishedDate = $null
+                            Dependencies = @(); Error = 'Neither Microsoft.PowerShell.PSResourceGet nor PowerShellGet is available.'; CachedAt = [datetime]::UtcNow
+                            ReleaseNotes = $null; VersionRange = (Get-MMRequestRange $r); NewestVersion = $null
+                        })))
         }
         $job.Done = $job.Results.Count
         return $job
@@ -66,13 +69,24 @@ function Start-MMGalleryLookup {
     if (Test-MMIsWindows) {
         try { $iss.ExecutionPolicy = [Microsoft.PowerShell.ExecutionPolicy]::Bypass } catch { Write-Debug $_ }
     }
-    $groups = @($pending | Group-Object -Property { "$($_.Repository)|$($_.Prerelease)" })
+    $groups = @($pending | Group-Object -Property { "$($_.Repository)|$($_.Prerelease)|$(Get-MMRequestRange $_)" })
     # Loading the package manager into every runspace is slow (several seconds for PowerShellGet in
     # Windows PowerShell), so only do it when a repository isn't a v2 feed. Lookups that fall back to
     # it otherwise load it on first use.
     if (@($groups | Where-Object { -not (Get-MMRepositoryApi -Name $_.Group[0].Repository) }).Count -gt 0) {
         if ($backend -eq 'PSResourceGet') { $iss.ImportPSModule('Microsoft.PowerShell.PSResourceGet') }
         else { $iss.ImportPSModule('PowerShellGet') }
+    }
+
+    # Lookups within a version range pick the newest version in it with the module's own range
+    # functions (see Find-MMInRange in MMLookupScript).
+    if (@($groups | Where-Object { Get-MMRequestRange $_.Group[0] }).Count) {
+        foreach ($f in 'Test-MMVersionInRange', 'ConvertFrom-MMVersionRange', 'ConvertTo-MMVersionBound', 'ConvertTo-MMVersion', 'Compare-MMVersion') {
+            $definition = $ExecutionContext.InvokeCommand.GetCommand($f, 'Function').Definition
+            $iss.Commands.Add([System.Management.Automation.Runspaces.SessionStateFunctionEntry]::new($f, $definition))
+        }
+        # ConvertFrom-MMVersionRange's cache. The pool's runspaces share it, so it's synchronized.
+        $iss.Variables.Add([System.Management.Automation.Runspaces.SessionStateVariableEntry]::new('MMRangeCache', [hashtable]::Synchronized(@{}), 'Parsed version ranges'))
     }
 
     $pool = [runspacefactory]::CreateRunspacePool(1, $ThrottleLimit, $iss, $Host)
@@ -84,6 +98,7 @@ function Start-MMGalleryLookup {
 
     foreach ($group in $groups) {
         $first = $group.Group[0]
+        $range = Get-MMRequestRange $first
         $names = @($group.Group | ForEach-Object { $_.Name })
         $installed = @{}
         $installedAll = @{}
@@ -103,13 +118,14 @@ function Start-MMGalleryLookup {
             $ps.RunspacePool = $pool
             [void]$ps.AddScript($script:MMLookupScript.ToString()).
                 AddArgument($chunk).AddArgument($first.Repository).AddArgument([bool]$first.Prerelease).AddArgument($backend).
-                AddArgument($installed).AddArgument($api).AddArgument($lock).AddArgument($installedAll)
+                AddArgument($installed).AddArgument($api).AddArgument($lock).AddArgument($installedAll).AddArgument($range)
             $job.Tasks.Add([pscustomobject]@{
                     PowerShell = $ps
                     Handle     = $ps.BeginInvoke()
                     Names      = $chunk
                     Repository = $first.Repository
                     Prerelease = [bool]$first.Prerelease
+                    Range      = $range
                     Collected  = $false
                     # Which versions each module was looked up for, recorded on its result (see Get-MMCachedResult).
                     Installed  = $installedKey

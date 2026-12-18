@@ -69,7 +69,7 @@ FormatsToProcess = @('ModuleManager.Format.ps1xml')
 # NestedModules = @()
 
 # Functions to export from this module, for best performance, do not use wildcards and do not delete the entry, use an empty array if there are no functions to export.
-FunctionsToExport = @('Get-ManagedModule','Get-ManagedModuleLocation','Get-ManagedModuleUpdate','Move-ManagedModule','Show-ModuleManager','Uninstall-ManagedModule','Update-ManagedModule')
+FunctionsToExport = @('Export-ManagedModule','Get-ManagedModule','Get-ManagedModuleHold','Get-ManagedModuleLocation','Get-ManagedModuleUpdate','Move-ManagedModule','Remove-ManagedModuleHold','Restore-ManagedModule','Set-ManagedModuleHold','Show-ModuleManager','Test-ManagedModule','Uninstall-ManagedModule','Update-ManagedModule')
 
 # Cmdlets to export from this module, for best performance, do not use wildcards and do not delete the entry, use an empty array if there are no cmdlets to export.
 CmdletsToExport = @()

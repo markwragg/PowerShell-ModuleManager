@@ -104,16 +104,20 @@ Az.Accounts                          5.4.0            5.5.5            UpdateAva
 | Cmdlet | Synopsis |
 | --- | --- |
 | `Get-ManagedModule` | One row per installed module: newest version, number of versions, scope, repository, path. `-AllVersions` lists each version; `-MultipleVersions` shows only modules with more than one version. `-IncludeSize` adds each module's size on disk and how much removing its old versions would free (`ReclaimableMB`). |
-| `Get-ManagedModuleUpdate` | Compares the newest installed version with the latest in the module's repository. Status is `UpdateAvailable`, `UpToDate`, `LocalNewer`, `NotInRepository` (including when the repository's module of that name has a different GUID, so it's someone else's module), `Unlisted` (withdrawn by its publisher, usually because it's deprecated), `VersionUnlisted` (the newest installed version was withdrawn and there's no newer one; checked for NuGet v2 feeds such as the PowerShell Gallery) or `Error`. |
+| `Get-ManagedModuleUpdate` | Compares the newest installed version with the latest in the module's repository. Status is `UpdateAvailable`, `UpToDate`, `LocalNewer`, `NotInRepository` (including when the repository's module of that name has a different GUID, so it's someone else's module), `Unlisted` (withdrawn by its publisher, usually because it's deprecated), `VersionUnlisted` (the newest installed version was withdrawn and there's no newer one; checked for NuGet v2 feeds such as the PowerShell Gallery), `Held` (a newer version exists, but a hold or `-NoMajor` keeps the module from it) or `Error`. `UpdateType` says whether an update is `Major`, `Minor` or `Patch`, and `ReleaseNotes` has the latest version's release notes. `-NoMajor` looks for the newest version of the major version installed instead. |
 | `Get-ManagedModuleLocation` | Where every version is installed. `-Summary` gives counts per `PSModulePath` entry; `-IncludeSize` adds disk usage. |
-| `Update-ManagedModule` | Installs the latest version into the same scope as the existing one, showing a progress bar. `-RemoveOldVersions` removes the old versions afterwards. Supports `-WhatIf`. |
+| `Update-ManagedModule` | Installs the latest version into the same scope as the existing one, showing a progress bar. `-RemoveOldVersions` removes the old versions afterwards. `-NoMajor` updates only within the major version installed (Az 13.x to the newest 13.x, not 14.0), and held modules are skipped unless you use `-IgnoreHold`. Supports `-WhatIf`. |
 | `Uninstall-ManagedModule` | Removes modules or specific versions (`-Version 4.*`). With `-OldVersions`, keeps the newest `-Keep` versions of each module and removes the rest. Shows each version's size, and ends by saying how much disk space it freed (or would free, with `-WhatIf`). Supports `-WhatIf` and `-Confirm`. |
 | `Move-ManagedModule` | Moves modules or specific versions between the `CurrentUser` and `AllUsers` scopes (`-Destination AllUsers`), updating their install record so PowerShellGet and PSResourceGet still recognise them. Needs an elevated session. Supports `-WhatIf` and `-Confirm`. |
 | `Show-ModuleManager` | The terminal UI. |
+| `Set-ManagedModuleHold` | Holds a module back from updates: altogether, or within a version range such as `13.*`, with an optional reason. Holds are kept in a settings file, so they apply in every session, and to the terminal UI. `Get-ManagedModuleHold` lists them and `Remove-ManagedModuleHold` lifts them. |
+| `Test-ManagedModule` | Checks installed modules for problems: dependencies that aren't installed (or not in a version that will do), version folders with no manifest, folders left by a stopped move or uninstall, empty folders, and module folders in OneDrive, including modules whose files are online-only. Outputs one object per problem, with what to do about it. |
+| `Export-ManagedModule` | Saves a list of the installed modules (name, version, repository, scope) to a JSON file. `Restore-ManagedModule` installs the ones that are missing from it, such as on a new computer, at the same versions or with `-Latest` the newest. Supports `-WhatIf`. |
 
 See the [Documentation](/Documentation/) folder for full help on each cmdlet.
 
-All of these accept wildcards and pipeline input:
+All of these accept wildcards and pipeline input, and the commands that take module names take `-Exclude` too.
+A name that isn't installed (rather than a wildcard pattern that matches nothing) is an error, which says when it's installed for another scope:
 
 ```powershell
 Get-ManagedModuleUpdate -Outdated | Update-ManagedModule -RemoveOldVersions -WhatIf
@@ -135,6 +139,18 @@ Get-ManagedModuleLocation Pester | Where-Object Version -like '4.*' | Uninstall-
 ```
 ```powershell
 Get-ManagedModuleLocation -Scope CurrentUser | Move-ManagedModule -Destination AllUsers -WhatIf
+```
+```powershell
+Update-ManagedModule * -Exclude Az.* -NoMajor
+```
+```powershell
+Set-ManagedModuleHold Pester -Version 5.* -Reason 'Our tests need Pester 5'
+```
+```powershell
+Test-ManagedModule | Where-Object Severity -EQ Error
+```
+```powershell
+Export-ManagedModule modules.json; Restore-ManagedModule modules.json -WhatIf
 ```
 
 > [!NOTE]
@@ -163,7 +179,10 @@ Get-ManagedModuleLocation -Scope CurrentUser | Move-ManagedModule -Destination A
  Up/Dn move  Space select  A select updates  Enter details  U update selected  X uninstall selected ...
 ```
 
-The update check runs in the background, so you can use the list while it fills in.
+The update check runs in the background, so you can use the list while it fills in. A major update (such as
+1.x to 2.0) shows as **Major update**, in yellow, as it's the kind most likely to break scripts. A module held
+back by `Set-ManagedModuleHold` shows as **Held** when there's a newer version it's kept from, and its details
+view says what the hold is.
 
 | Key | Module list | Details view (Enter) |
 | --- | --- | --- |
@@ -178,6 +197,7 @@ The update check runs in the background, so you can use the list while it fills 
 | M | Move everything selected (or the current module) to the other scope: CurrentUser to AllUsers or back. Needs administrator rights (see below) | Move the selected versions (or the current one) to the other scope |
 | O | Remove old versions, keeping the newest | Same, for this module |
 | P | | Open the module's project page (or its PowerShell Gallery page) in the browser |
+| N | Show the release notes of the module's latest version in the output pane | Same |
 | L | Show or hide the output pane | Same |
 | [ ] | Scroll the output pane back and forward | Same |
 | / | Filter by name or description. Start with `n:` to match only names, or `d:` only descriptions | |

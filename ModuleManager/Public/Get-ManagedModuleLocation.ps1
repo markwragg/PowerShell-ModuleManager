@@ -13,6 +13,9 @@ function Get-ManagedModuleLocation {
     .PARAMETER Name
         One or more module names. Wildcards are supported.
 
+    .PARAMETER Exclude
+        Leave out modules with these names. Wildcards are supported.
+
     .PARAMETER Scope
         Only include these scopes: CurrentUser, AllUsers, System, Other.
 
@@ -48,6 +51,9 @@ function Get-ManagedModuleLocation {
         [SupportsWildcards()]
         [string[]]$Name = '*',
 
+        [SupportsWildcards()]
+        [string[]]$Exclude,
+
         [ValidateSet('CurrentUser', 'AllUsers', 'System', 'Other')]
         [string[]]$Scope,
 
@@ -64,7 +70,7 @@ function Get-ManagedModuleLocation {
         if ($names.Count -eq 0) { $names.Add('*') }
 
         if ($Summary) {
-            $installs = @(Get-MMInstalledVersion -Name $names -Scope $Scope -IncludeSystem)
+            $installs = @(Get-MMInstalledVersion -Name $names -Exclude $Exclude -Scope $Scope -IncludeSystem)
             foreach ($root in (Get-MMModuleRoot)) {
                 if ($Scope -and $Scope -notcontains $root.Scope) { continue }
                 $key = Get-MMPathKey $root.Path
@@ -85,7 +91,8 @@ function Get-ManagedModuleLocation {
             return
         }
 
-        $installs = Get-MMInstalledVersion -Name $names -Scope $Scope -IncludeSystem:$IncludeSystem
+        $installs = @(Get-MMInstalledVersion -Name $names -Exclude $Exclude -Scope $Scope -IncludeSystem:$IncludeSystem)
+        Write-MMNotFound -Name $names -Found $installs -Scope $Scope -IncludeSystem:$IncludeSystem -Exclude $Exclude -Cmdlet $PSCmdlet
         foreach ($group in ($installs | Group-Object Name | Sort-Object Name)) {
             foreach ($i in (Get-MMSortedInstallation $group.Group)) {
                 if ($IncludeSize) {

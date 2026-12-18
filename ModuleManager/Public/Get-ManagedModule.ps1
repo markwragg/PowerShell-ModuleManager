@@ -29,6 +29,9 @@ function Get-ManagedModule {
     .PARAMETER Name
         One or more module names. Wildcards are supported.
 
+    .PARAMETER Exclude
+        Leave out modules with these names. Wildcards are supported.
+
     .PARAMETER Scope
         Only include installations in these scopes: CurrentUser, AllUsers, System, Other.
 
@@ -78,6 +81,9 @@ function Get-ManagedModule {
         [SupportsWildcards()]
         [string[]]$Name = '*',
 
+        [SupportsWildcards()]
+        [string[]]$Exclude,
+
         [ValidateSet('CurrentUser', 'AllUsers', 'System', 'Other')]
         [string[]]$Scope,
 
@@ -94,7 +100,8 @@ function Get-ManagedModule {
     process { foreach ($n in $Name) { $names.Add($n) } }
     end {
         if ($names.Count -eq 0) { $names.Add('*') }
-        $installs = @(Get-MMInstalledVersion -Name $names -Scope $Scope -IncludeSystem:$IncludeSystem)
+        $installs = @(Get-MMInstalledVersion -Name $names -Exclude $Exclude -Scope $Scope -IncludeSystem:$IncludeSystem)
+        Write-MMNotFound -Name $names -Found $installs -Scope $Scope -IncludeSystem:$IncludeSystem -Exclude $Exclude -Cmdlet $PSCmdlet
         $modules = @(Group-MMInstallation -Installation $installs)
         if ($MultipleVersions) { $modules = @($modules | Where-Object VersionCount -GT 1) }
 
@@ -109,7 +116,7 @@ function Get-ManagedModule {
 
             # What Uninstall-ManagedModule -OldVersions would remove. Dependencies are checked
             # against every installed module, so this needs them all, not just the ones listed.
-            $old = Get-MMOldVersion -Installation @(Get-MMInstalledVersion -IncludeSystem) -Name $names.ToArray() -Scope $Scope
+            $old = Get-MMOldVersion -Installation @(Get-MMInstalledVersion -IncludeSystem) -Name $names.ToArray() -Exclude $Exclude -Scope $Scope
             # By folder, as different modules can share a name (see Group-MMInstallation).
             $removable = @{}
             foreach ($i in $old.Removable) {

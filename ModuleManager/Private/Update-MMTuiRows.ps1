@@ -28,6 +28,8 @@ function Update-MMTuiRows {
                 Result   = $null
                 Status   = 'Unknown'
                 Latest   = ''
+                # Major, Minor or Patch, for an update (see Get-MMUpdateType).
+                UpdateType = $null
                 Selected = $selected.ContainsKey($key)
                 Parent   = $null
                 Children = @()

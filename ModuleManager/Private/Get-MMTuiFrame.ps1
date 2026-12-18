@@ -145,6 +145,9 @@ function Get-MMTuiFrame {
         # P opens the project page (or the gallery page), when the module has one.
         $links = Get-MMTuiDetailLink $State
         if ($links.Project) { $keys += 'P', 'project page' } elseif ($links.Gallery) { $keys += 'P', 'gallery page' }
+        # N shows the latest version's release notes, when the repository has them.
+        $result = $State.Detail.Result
+        if ($result -and $result.PSObject.Properties['ReleaseNotes'] -and $result.ReleaseNotes) { $keys += 'N', 'release notes' }
         $keys += 'L', 'output', 'Esc', 'back'
     }
     else {

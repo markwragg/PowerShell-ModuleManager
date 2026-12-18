@@ -32,5 +32,6 @@ function Invoke-MMTuiDetailKey {
         'o' { Request-MMTuiRemoveOld $State @($State.Detail) }
         'u' { Request-MMTuiUpdate $State @($State.Detail) }
         'p' { Request-MMTuiWebPage $State }
+        'n' { Show-MMTuiReleaseNotes $State $State.Detail }
     }
 }

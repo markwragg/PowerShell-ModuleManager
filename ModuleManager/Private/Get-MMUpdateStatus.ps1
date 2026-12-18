@@ -27,7 +27,22 @@ function Get-MMUpdateStatus {
         if ($known.Count -and $known -notcontains $repositoryGuid) { return 'NotInRepository' }
     }
     $c = Compare-MMVersion $Result.ModuleVersion $Result.PrereleaseLabel $Module.ModuleVersion $Module.Prerelease
-    if ($c -gt 0) { return 'UpdateAvailable' }
+    # A held module (see Set-ManagedModuleHold): with a version, the lookup found the newest version
+    # in its range (VersionRange), and NewestVersion is the newest of all; without one, nothing is
+    # an update. Held means there's a newer version, but the hold keeps the module from it.
+    $ranged = $Result.PSObject.Properties['VersionRange'] -and $Result.VersionRange
+    $held = $Result.PSObject.Properties['Held'] -and $Result.Held
+    if ($c -gt 0) {
+        if ($held -and -not $ranged) { return 'Held' }
+        return 'UpdateAvailable'
+    }
+    if ($ranged -and $Result.PSObject.Properties['NewestVersion']) {
+        $newest = ConvertTo-MMVersionBound ([string]$Result.NewestVersion)
+        if ($newest) {
+            $c = Compare-MMVersion $newest.Version $newest.Prerelease $Module.ModuleVersion $Module.Prerelease
+            if ($c -gt 0) { return 'Held' }
+        }
+    }
     # The newest installed version has been unlisted (the module itself is still listed). An update
     # matters more, but this says more than up to date, or newer than the repository (which is what
     # it looks like when the newest version was the one unlisted).
