@@ -31,7 +31,7 @@ function Show-MMTuiReleaseNotes {
     }
     $State.Log.Clear()
     $State.Log.Add(@{ Text = "Release notes: $($Row.Name) $version"; Style = 'Cyan' })
-    $State.Log.Add(@{ Text = $notes.Replace("`t", '    '); Style = $null })
+    $State.Log.Add(@{ Text = $notes.Replace("`t", '    '); Style = $null; Markdown = $true })
     $State.LogOpen = $true
     # Scrolled as far back as it goes, to the first line (see Add-MMTuiLogLines).
     $State.LogScroll = [int]::MaxValue
