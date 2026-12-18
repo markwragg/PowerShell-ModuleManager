@@ -36,9 +36,11 @@ Describe 'Names that match nothing installed' {
     }
 
     It 'Says why when a module is only left out by -Scope' {
+        # The fake module folder is CurrentUser on Windows, and Other elsewhere.
+        $scope = (Get-ManagedModule MMBeta).Scope
         $errors = @()
         $null = Get-ManagedModule MMBeta -Scope AllUsers -ErrorAction SilentlyContinue -ErrorVariable errors
-        $errors[0].Exception.Message | Should -Be "No installed module named 'MMBeta' was found: it's installed for CurrentUser, not AllUsers."
+        $errors[0].Exception.Message | Should -Be "No installed module named 'MMBeta' was found: it's installed for $scope, not AllUsers."
     }
 
     It 'Update-ManagedModule reports a mistyped name, rather than doing nothing' {
