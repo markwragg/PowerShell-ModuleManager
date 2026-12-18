@@ -1,5 +1,10 @@
 # Change Log
 
+## [Unreleased]
+
+* [fix] `Uninstall-ManagedModule` (and `Update-ManagedModule -RemoveOldVersions`, and the terminal UI) could leave a broken module behind when a version was in use, such as a binary module loaded in another PowerShell session: it deleted every file it could, manifest included, and stopped at the locked DLL, leaving a folder that no longer showed up as a module. A version that's in use is now left untouched, with an error that says so.
+* [fix] A dependency declared with a wildcard maximum, such as `MaximumVersion = '2.*'` in a module's `RequiredModules`, matched no version at all, so `Uninstall-ManagedModule` (including `-OldVersions`) didn't protect the versions that module needs, and could remove them. `'2.*'` now means any 2.x version, as it does to PowerShell.
+
 ## [1.0.1] - 2026-12-17
 
 * [fix] `Update-ManagedModule -RemoveOldVersions -WhatIf` said which modules it would update, but not which old versions it would then remove. It now says both, with each version's size and a summary such as `What if: Removing 12 versions would free 1.25 GB.`, as `Uninstall-ManagedModule -OldVersions -WhatIf` does. The versions it lists are those a real update would remove, including the version installed now, and leave out old versions that other installed modules (or the new versions) depend on. Dependencies that the updates would install aren't known until they're installed, so their old versions aren't listed.

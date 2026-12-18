@@ -72,12 +72,28 @@ function Remove-MMInstallation {
             Remove-Module -Force -ErrorAction SilentlyContinue
     }
 
-    try {
-        Remove-Item -LiteralPath $i.ModuleBase -Recurse -Force -ErrorAction Stop
-    }
+    # Renamed out of the way first, then deleted. Renaming fails, changing nothing, when anything in
+    # the folder is in use, such as a DLL loaded by another PowerShell session (or by this one: a
+    # binary module stays locked after Remove-Module). Deleting it straight away would delete the
+    # files it could, manifest included, and leave a broken module behind.
+    $staging = "$($i.ModuleBase).mmremove-$([guid]::NewGuid().ToString('N').Substring(0, 8))"
+    try { Rename-MMFolder -Path $i.ModuleBase -Destination $staging }
     catch {
         $Cmdlet.WriteError([System.Management.Automation.ErrorRecord]::new(
-                [System.IO.IOException]::new("Failed to remove $label from $($i.ModuleBase): $($_.Exception.Message)", $_.Exception),
+                [System.IO.IOException]::new("Failed to remove $label from $($i.ModuleBase) (is it in use by a PowerShell session?). Nothing was removed: $($_.Exception.Message)", $_.Exception),
+                'ModuleManager.RemoveFailed', 'WriteError', $i))
+        return $false
+    }
+    try {
+        Remove-Item -LiteralPath $staging -Recurse -Force -ErrorAction Stop
+    }
+    catch {
+        $exception = $_.Exception
+        $reason = $exception.Message
+        try { Rename-MMFolder -Path $staging -Destination $i.ModuleBase }
+        catch { $reason += " What's left of it is in $staging; delete that folder." }
+        $Cmdlet.WriteError([System.Management.Automation.ErrorRecord]::new(
+                [System.IO.IOException]::new("Failed to remove $label from $($i.ModuleBase): $reason", $exception),
                 'ModuleManager.RemoveFailed', 'WriteError', $i))
         return $false
     }

@@ -75,6 +75,24 @@ Describe 'Remove-MMInstallation' {
             $own = @($errors | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] -and $_.FullyQualifiedErrorId -like 'ModuleManager.RemoveFailed*' })
             $own | Should -HaveCount 1
             $own[0].Exception.Message | Should -Match 'file is locked'
+            # Put back where it was, not left under the temporary name.
+            Test-Path (Join-Path $i.ModuleBase 'MMAlpha.psd1') | Should -BeTrue
+            @(Get-ChildItem (Split-Path $i.ModuleBase -Parent) -Directory -Filter '*.mmremove-*') | Should -HaveCount 0
+        }
+    }
+
+    It 'Removes nothing from a folder that is in use, rather than deleting what it can' {
+        InModuleScope ModuleManager {
+            $i = Get-TestInstallation 'MMAlpha' '1.0.0'
+            Mock Rename-MMFolder { throw [System.IO.IOException]::new('Access to the path is denied.') }
+            Mock Remove-Item { } -ParameterFilter { $Recurse }
+            $errors = @()
+            Invoke-TestRemoval -Installation $i -Confirm:$false -ErrorAction SilentlyContinue -ErrorVariable errors | Should -BeFalse
+            $own = @($errors | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] -and $_.FullyQualifiedErrorId -like 'ModuleManager.RemoveFailed*' })
+            $own | Should -HaveCount 1
+            $own[0].Exception.Message | Should -Match 'in use.*Nothing was removed'
+            Should -Invoke Remove-Item -Times 0 -ParameterFilter { $Recurse }
+            Test-Path (Join-Path $i.ModuleBase 'MMAlpha.psd1') | Should -BeTrue
         }
     }
 
