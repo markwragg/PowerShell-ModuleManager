@@ -17,8 +17,9 @@ Describe "ModuleManager Module Tests PS$PSVersion" {
     It 'Should export only the public functions and their aliases' {
         $exported = (Get-Module $Module).ExportedCommands.Keys | Sort-Object
         $exported | Should -Be @(
-            'Get-ManagedModule', 'Get-ManagedModuleLocation', 'Get-ManagedModuleUpdate',
-            'modman', 'Move-ManagedModule', 'Show-ModuleManager', 'Uninstall-ManagedModule', 'Update-ManagedModule'
+            'Export-ManagedModule', 'Get-ManagedModule', 'Get-ManagedModuleHold', 'Get-ManagedModuleLocation', 'Get-ManagedModuleUpdate',
+            'modman', 'Move-ManagedModule', 'Remove-ManagedModuleHold', 'Restore-ManagedModule', 'Set-ManagedModuleHold',
+            'Show-ModuleManager', 'Test-ManagedModule', 'Uninstall-ManagedModule', 'Update-ManagedModule'
         )
     }
 

@@ -44,6 +44,8 @@ function New-MMTuiState {
         # Multiple versions view: the old versions removing them (O) would remove, by module (see
         # Update-MMTuiReclaimable). Cleared when the modules are rescanned.
         Reclaim      = $null
+        # Update release notes being fetched (see Show-MMTuiReleaseNotes).
+        Notes        = $null
         DepIndex     = $null
         DepInfo      = @{}
         Task         = $null

@@ -17,6 +17,11 @@ function Add-MMTuiLogLines {
         $status = "$spin running $(Format-MMElapsed ([datetime]::UtcNow - $task.Started))"
         $title = $task.Title
     }
+    elseif ($State['Notes']) {
+        $status = "$('|/-\'[$State.Spinner % 4]) fetching"
+        $title = ''
+        if ($State.Log.Count) { $title = [string]$State.Log[0].Text }
+    }
     else {
         $status = 'finished'
         $title = ''
@@ -51,12 +56,20 @@ function Add-MMTuiLogLines {
     $textWidth = [Math]::Max(10, $Width - 1)
     for ($i = 1; $i -lt $State.Log.Count; $i++) {
         $entry = $State.Log[$i]
+        # Release notes (marked Markdown) are wrapped at spaces, with their `code` and **bold**
+        # styled (see ConvertTo-MMTuiMarkdownLine). Each line is its segments for Format-MMTuiLine.
+        if ($entry -is [System.Collections.IDictionary] -and $entry['Markdown']) {
+            foreach ($segments in @(ConvertTo-MMTuiMarkdownLine -Text ([string]$entry.Text) -Width $textWidth)) {
+                $wrapped.Add(@(, @(' ', $null)) + $segments)
+            }
+            continue
+        }
         foreach ($line in ([string]$entry.Text -split "\r?\n")) {
             $line = $line.TrimEnd()
             do {
                 $chunk = $line
                 if ($chunk.Length -gt $textWidth) { $chunk = $line.Substring(0, $textWidth) }
-                $wrapped.Add(@(" $chunk", $entry.Style))
+                $wrapped.Add(@(, @(" $chunk", $entry.Style)))
                 $line = $line.Substring($chunk.Length)
             } while ($line.Length)
         }
@@ -69,7 +82,7 @@ function Add-MMTuiLogLines {
     for ($i = 0; $i -lt $body; $i++) {
         $index = $start + $i
         if ($index -lt $wrapped.Count -and ($index -lt $wrapped.Count - $State.LogScroll)) {
-            $Lines.Add((Format-MMTuiLine @(, $wrapped[$index]) $Width))
+            $Lines.Add((Format-MMTuiLine $wrapped[$index] $Width))
         }
         elseif ($i -eq 0 -and $wrapped.Count -eq 0) { $Lines.Add((Format-MMTuiLine @(, @(' Starting...', 'Dim')) $Width)) }
         else { $Lines.Add((' ' * $Width)) }

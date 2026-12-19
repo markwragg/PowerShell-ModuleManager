@@ -49,6 +49,15 @@ $script:MMTuiWhatIf = $false
 # each maps to.
 $script:MMAnsiSequence = [regex]::new('\x1b\[[0-9;?]*[A-Za-z]')
 $script:MMAnsiColour = [regex]::new('\x1b\[(?:[0-9;]*;)?(3[0-7]|9[0-7])m')
+# Text from outside ModuleManager is written to the terminal without these (see ConvertTo-MMSafeText): any
+# control character (C0, DEL and C1), and whole CSI and OSC escape sequences, including C1 CSI (0x9B) and OSC (0x9D).
+$script:MMControlCharacter = [regex]::new('[\x00-\x1F\x7F-\x9F]')
+# Release notes that are only a link to a markdown file on GitHub, such as a CHANGELOG.md (see Resolve-MMChangelogNote).
+$script:MMChangelogLink = [regex]::new('^<?https://(?:github\.com/(?<owner>[\w.-]+)/(?<repo>[\w.-]+)/blob/|raw\.githubusercontent\.com/(?<owner>[\w.-]+)/(?<repo>[\w.-]+)/)(?<path>[^\s?#<>]+\.md)(?:[?#][^\s<>]*)?>?$', 'IgnoreCase')
+$script:MMEscapeSequence = [regex]::new('(?:\x1b\[|\x9b)[0-?]*[ -/]*[@-~]|(?:\x1b\]|\x9d)[^\x07\x1b\x9c]*(?:\x07|\x1b\\|\x9c)?')
+
+# The last warning about an unreadable settings file, so it's given once (see Read-MMSetting).
+$script:MMSettingsWarning = $null
 
 # Parsed version ranges (see ConvertFrom-MMVersionRange).
 $script:MMRangeCache = @{}
@@ -67,7 +76,7 @@ $script:MMRepositoryApi = @{}
 # Runs inside a background runspace, so it must be fully self-contained.
 $script:MMLookupScript = {
     param([string[]]$Names, [string]$Repository, [bool]$Prerelease, [string]$Backend, [hashtable]$Installed,
-        [string]$ApiUrl, [System.Threading.SemaphoreSlim]$Lock, [hashtable]$InstalledVersions)
+        [string]$ApiUrl, [System.Threading.SemaphoreSlim]$Lock, [hashtable]$InstalledVersions, [string]$LookupRange)
 
     # The runspaces share the console's host, so progress (Invoke-RestMethod's download progress,
     # PowerShellGet's) would be drawn on the console, over the terminal UI. Lookup progress is
@@ -91,6 +100,79 @@ $script:MMLookupScript = {
     # PowerShell, hasn't). Worked out the first time it's needed, then once for the whole batch.
     $canFindPrerelease = $null
 
+    # With $LookupRange (a held module, or Update-ManagedModule -NoMajor), the newest version inside the
+    # range is looked up rather than the newest version: every version is listed, and the newest in
+    # the range picked, with the module's own Test-MMVersionInRange and Compare-MMVersion (which
+    # Start-MMGalleryLookup adds to the runspace). Returns @{ Found; Source; Newest }: the version
+    # picked (as the package manager or feed describes it), or $null if none is in the range, and
+    # the newest version of all, as text, to say what the range holds back.
+    function Find-MMInRange([string]$Name, [bool]$UseApi) {
+        <#
+        .SYNOPSIS
+            Finds a module's newest version inside $LookupRange.
+        #>
+        # A prerelease range (such as a hold at 2.0.0-beta1) allows prereleases.
+        $allowPre = $Prerelease -or $LookupRange -match '\d-'
+        $items = [System.Collections.Generic.List[object]]::new()
+        $source = $Backend
+        if ($UseApi) {
+            $source = 'Api'
+            $escaped = [uri]::EscapeDataString($Name.Replace("'", "''"))
+            $skip = 0
+            while ($true) {
+                $page = @(Invoke-RestMethod -Uri "$ApiUrl/FindPackagesById()?id='$escaped'&`$select=Id,Version,Published&`$skip=$skip&`$top=100" -UseBasicParsing -TimeoutSec 60 -ErrorAction Stop)
+                $count = 0
+                foreach ($entry in $page) {
+                    if ($entry -isnot [System.Xml.XmlElement] -or -not $entry.properties) { continue }
+                    $count++
+                    $published = $entry.properties.Published
+                    if ($published -is [System.Xml.XmlElement]) { $published = $published.InnerText }
+                    # Unlisted versions are published on 1900-01-01.
+                    if ([string]$published -match '^1900-01-01') { continue }
+                    $items.Add(@{ Text = [string]$entry.properties.Version; Item = $null })
+                }
+                if ($count -lt 100) { break }
+                $skip += 100
+            }
+        }
+        elseif ($Backend -eq 'PSResourceGet') {
+            foreach ($r in @(Microsoft.PowerShell.PSResourceGet\Find-PSResource -Name $Name -Version '*' -Repository $Repository -Prerelease:$allowPre -ErrorAction Stop)) {
+                $text = [string]$r.Version
+                if ($r.Prerelease) { $text = "$text-$($r.Prerelease)" }
+                $items.Add(@{ Text = $text; Item = $r })
+            }
+        }
+        else {
+            $find = @{ Name = $Name; Repository = $Repository; AllVersions = $true; ErrorAction = 'Stop' }
+            if ($allowPre -and (Get-Command -Name PowerShellGet\Find-Module).Parameters.ContainsKey('AllowPrerelease')) { $find.AllowPrerelease = $true }
+            foreach ($r in @(Invoke-MMLocked $Lock $Backend { PowerShellGet\Find-Module @find })) { $items.Add(@{ Text = [string]$r.Version; Item = $r }) }
+        }
+
+        $best = $null; $bestV = $null; $bestPre = $null
+        $newest = $null; $newestV = $null; $newestPre = $null
+        foreach ($i in $items) {
+            $parts = $i.Text.Split('+')[0].Split('-', 2)
+            $v = ConvertTo-MMVersion $parts[0]
+            $pre = $null
+            if ($parts.Count -gt 1 -and $parts[1]) { $pre = $parts[1] }
+            if ($pre -and -not $allowPre) { continue }
+            if ($null -eq $newest -or (Compare-MMVersion $v $pre $newestV $newestPre) -gt 0) { $newest = $i; $newestV = $v; $newestPre = $pre }
+            if (-not (Test-MMVersionInRange $v $pre $LookupRange)) { continue }
+            if ($null -eq $best -or (Compare-MMVersion $v $pre $bestV $bestPre) -gt 0) { $best = $i; $bestV = $v; $bestPre = $pre }
+        }
+        $found = $null
+        if ($best) {
+            if ($source -eq 'Api') {
+                $key = "Id='$([uri]::EscapeDataString($Name.Replace("'", "''")))',Version='$([uri]::EscapeDataString($best.Text))'"
+                $found = (Invoke-RestMethod -Uri "$ApiUrl/Packages($key)?`$select=Id,Version,Published,Dependencies,GUID,ReleaseNotes" -UseBasicParsing -TimeoutSec 60 -ErrorAction Stop).entry.properties
+            }
+            else { $found = $best.Item }
+        }
+        $newestText = $null
+        if ($newest) { $newestText = $newest.Text }
+        @{ Found = $found; Source = $source; Newest = $newestText }
+    }
+
     # A NuGet v2 feed (such as the PowerShell Gallery) is queried directly: one request for the whole
     # batch is many times faster than a package manager command per module. If the request fails, the
     # package manager is used instead.
@@ -105,7 +187,7 @@ $script:MMLookupScript = {
             $latest = 'IsLatestVersion'
             if ($Prerelease) { $latest = 'IsAbsoluteLatestVersion' }
             $ids = @(foreach ($n in $Names) { "Id eq '$($n.Replace("'", "''"))'" }) -join ' or '
-            $query = "`$filter=$([uri]::EscapeDataString("$latest and ($ids)"))&`$select=Id,Version,Published,Dependencies,GUID"
+            $query = "`$filter=$([uri]::EscapeDataString("$latest and ($ids)"))&`$select=Id,Version,Published,Dependencies,GUID,ReleaseNotes"
             $response = @(Invoke-RestMethod -Uri "$ApiUrl/Packages()?$query" -UseBasicParsing -TimeoutSec 60 -ErrorAction Stop)
             $byId = @{}
             foreach ($entry in $response) {
@@ -185,8 +267,33 @@ $script:MMLookupScript = {
         $message = $null
         $source = $Backend
         $unlistedVersions = $null
+        $newestText = $null
         if ($unlisted.ContainsKey($n) -and $null -ne $unlisted[$n]) { $unlistedVersions = [string[]]$unlisted[$n].ToArray() }
-        if ($null -ne $api) {
+        if ($LookupRange) {
+            try {
+                # If the feed can't be asked, the package manager is, as for other lookups.
+                try { $ranged = Find-MMInRange -Name $n -UseApi ($null -ne $api) }
+                catch {
+                    if ($null -eq $api) { throw }
+                    $ranged = Find-MMInRange -Name $n -UseApi $false
+                }
+                $found = $ranged.Found
+                $source = $ranged.Source
+                $newestText = $ranged.Newest
+            }
+            catch { $message = $_.Exception.Message }
+            # Versions exist, but none in the range: nothing to update to, and what it holds back.
+            if (-not $found -and $newestText) {
+                [pscustomobject]@{
+                    RequestedName = $n; Name = $n; Repository = $Repository; Prerelease = $Prerelease; Status = 'Found'
+                    Version = $null; ModuleVersion = $null; PrereleaseLabel = $null; PublishedDate = $null; Dependencies = @()
+                    Guid = $null; Error = $null; UnlistedVersions = $unlistedVersions; ReleaseNotes = $null
+                    VersionRange = $LookupRange; NewestVersion = $newestText
+                }
+                continue
+            }
+        }
+        elseif ($null -ne $api) {
             $source = 'Api'
             $found = $api[$n.ToLowerInvariant()]
         }
@@ -244,6 +351,11 @@ $script:MMLookupScript = {
                     $found.AdditionalMetadata.PSObject.Properties['GUID']) { $guid = $found.AdditionalMetadata.GUID }
             }
             if ([string]::IsNullOrWhiteSpace([string]$guid)) { $guid = $null } else { $guid = [string]$guid }
+            # The latest version's release notes, as text (the feed gives an element when there are none).
+            $notes = $null
+            if ($found.PSObject.Properties['ReleaseNotes']) { $notes = $found.ReleaseNotes }
+            if ($notes -is [System.Xml.XmlElement]) { $notes = $notes.InnerText }
+            if ([string]::IsNullOrWhiteSpace([string]$notes)) { $notes = $null } else { $notes = ([string]$notes).Trim() }
             if ($source -eq 'PSResourceGet') {
                 $version = $found.Version
                 $pre = $found.Prerelease
@@ -305,6 +417,10 @@ $script:MMLookupScript = {
                 Error           = $null
                 # Installed versions the publisher has unlisted; $null when that wasn't checked.
                 UnlistedVersions = $unlistedVersions
+                ReleaseNotes    = $notes
+                # With $LookupRange, the version is the newest inside it, and NewestVersion the newest of all.
+                VersionRange    = $LookupRange
+                NewestVersion   = $(if ($newestText) { $newestText } else { $display })
             }
         }
         else {
@@ -357,6 +473,9 @@ $script:MMLookupScript = {
                 Guid            = $null
                 Error           = $message
                 UnlistedVersions = $unlistedVersions
+                ReleaseNotes    = $null
+                VersionRange    = $LookupRange
+                NewestVersion   = $null
             }
         }
     }
@@ -404,6 +523,10 @@ $script:MMSortGlyph = @{
 
 $script:MMStatusDisplay = @{
     UpdateAvailable = @('Update available', 'Yellow')
+    # A major version update (see Get-MMUpdateType): shown instead of Update available.
+    MajorUpdate     = @('Major update', 'Yellow')
+    # Newer versions are out, but a hold keeps the module from them (see Set-ManagedModuleHold).
+    Held            = @('Held', 'Dim')
     UpToDate        = @('Up to date', 'Green')
     LocalNewer      = @('Newer than repo', 'Cyan')
     NotInRepository = @('Not in repo', 'Dim')
@@ -415,7 +538,7 @@ $script:MMStatusDisplay = @{
 }
 
 $script:MMStatusSortOrder = @{
-    UpdateAvailable = 0; Error = 1; Unlisted = 2; VersionUnlisted = 2; LocalNewer = 3; UpToDate = 4; NotInRepository = 5; Checking = 6; Unknown = 7
+    UpdateAvailable = 0; Error = 1; Unlisted = 2; VersionUnlisted = 2; LocalNewer = 3; Held = 4; UpToDate = 4; NotInRepository = 5; Checking = 6; Unknown = 7
 }
 
 # Terminal UI mouse input on Windows (see Enable-MMTuiMouse and Read-MMTuiInput). Compiled the first time

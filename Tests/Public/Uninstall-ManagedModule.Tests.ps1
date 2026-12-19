@@ -32,14 +32,14 @@ Describe 'Uninstall-ManagedModule' {
 
     It 'Removes all versions when piped Get-ManagedModule output' {
         Get-ManagedModule MMAlpha | Uninstall-ManagedModule -Confirm:$false
-        Get-ManagedModule MMAlpha | Should -BeNullOrEmpty
+        Get-ManagedModule MMAlpha -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
     }
 
     It 'Outputs the removed versions with -PassThru, and nothing without it' {
         $removed = @(Uninstall-ManagedModule MMAlpha -Version 1.* -Confirm:$false -PassThru)
         @($removed | ForEach-Object { $_.Version } | Sort-Object) | Should -Be @('1.0.0', '1.1.0')
         Uninstall-ManagedModule MMBeta -Confirm:$false | Should -BeNullOrEmpty
-        Get-ManagedModule MMBeta | Should -BeNullOrEmpty
+        Get-ManagedModule MMBeta -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
     }
 
     It 'Removes specific versions by -Version wildcard' {
@@ -59,12 +59,12 @@ Describe 'Uninstall-ManagedModule' {
 
     It 'Allows removing a dependency together with its dependents' {
         Uninstall-ManagedModule MMGamma, MMDependent -Confirm:$false
-        Get-ManagedModule MMGamma, MMDependent | Should -BeNullOrEmpty
+        Get-ManagedModule MMGamma, MMDependent -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
     }
 
     It 'Removes a dependency with -Force' {
         Uninstall-ManagedModule MMGamma -Force -Confirm:$false
-        Get-ManagedModule MMGamma | Should -BeNullOrEmpty
+        Get-ManagedModule MMGamma -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
     }
 
     It 'Refuses to remove System modules' {

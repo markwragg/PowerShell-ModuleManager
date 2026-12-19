@@ -163,6 +163,6 @@ Describe 'Acting on a name that means more than one module' {
 
         # With one module of the name left, the name isn't ambiguous.
         Uninstall-ManagedModule MMSame -Confirm:$false
-        Get-ManagedModule MMSame | Should -BeNullOrEmpty
+        Get-ManagedModule MMSame -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
     }
 }

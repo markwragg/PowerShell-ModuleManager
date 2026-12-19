@@ -75,6 +75,7 @@
           <TableColumnHeader><Label>Installed</Label><Width>16</Width></TableColumnHeader>
           <TableColumnHeader><Label>Latest</Label><Width>16</Width></TableColumnHeader>
           <TableColumnHeader><Label>Status</Label><Width>16</Width></TableColumnHeader>
+          <TableColumnHeader><Label>Type</Label><Width>5</Width></TableColumnHeader>
           <TableColumnHeader><Label>#</Label><Width>3</Width><Alignment>Right</Alignment></TableColumnHeader>
           <TableColumnHeader><Label>Scope</Label><Width>12</Width></TableColumnHeader>
           <TableColumnHeader><Label>Repository</Label></TableColumnHeader>
@@ -98,11 +99,13 @@
                       'NotInRepository' { $style = $PSStyle.Foreground.BrightBlack }
                       'Unlisted'        { $style = $PSStyle.Foreground.BrightMagenta }
                       'VersionUnlisted' { $style = $PSStyle.Foreground.BrightMagenta }
+                      'Held'            { $style = $PSStyle.Foreground.BrightBlack }
                     }
                   }
                   if ($style) { "$style$s$($PSStyle.Reset)" } else { $s }
                 </ScriptBlock>
               </TableColumnItem>
+              <TableColumnItem><PropertyName>UpdateType</PropertyName></TableColumnItem>
               <TableColumnItem><PropertyName>VersionCount</PropertyName></TableColumnItem>
               <TableColumnItem><PropertyName>Scope</PropertyName></TableColumnItem>
               <TableColumnItem><PropertyName>Repository</PropertyName></TableColumnItem>
@@ -164,6 +167,72 @@
               <TableColumnItem><PropertyName>Versions</PropertyName></TableColumnItem>
               <TableColumnItem><PropertyName>SizeMB</PropertyName></TableColumnItem>
               <TableColumnItem><ScriptBlock>if ($_.Exists) { $_.Path } else { "$($_.Path) (missing)" }</ScriptBlock></TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+
+    <View>
+      <Name>ModuleManager.Hold</Name>
+      <ViewSelectedBy>
+        <TypeName>ModuleManager.Hold</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <TableHeaders>
+          <TableColumnHeader><Label>Name</Label><Width>36</Width></TableColumnHeader>
+          <TableColumnHeader><Label>Version</Label><Width>16</Width></TableColumnHeader>
+          <TableColumnHeader><Label>Created</Label><Width>10</Width></TableColumnHeader>
+          <TableColumnHeader><Label>Reason</Label></TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <TableColumnItems>
+              <TableColumnItem><PropertyName>Name</PropertyName></TableColumnItem>
+              <TableColumnItem><ScriptBlock>if ($_.Version) { $_.Version } else { '(no updates)' }</ScriptBlock></TableColumnItem>
+              <TableColumnItem><ScriptBlock>if ($_.Created) { ([datetime]$_.Created).ToLocalTime().ToString('yyyy-MM-dd') }</ScriptBlock></TableColumnItem>
+              <TableColumnItem><PropertyName>Reason</PropertyName></TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+
+    <View>
+      <Name>ModuleManager.HealthIssue</Name>
+      <ViewSelectedBy>
+        <TypeName>ModuleManager.HealthIssue</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <TableHeaders>
+          <TableColumnHeader><Label>Severity</Label><Width>11</Width></TableColumnHeader>
+          <TableColumnHeader><Label>Issue</Label><Width>17</Width></TableColumnHeader>
+          <TableColumnHeader><Label>Name</Label><Width>30</Width></TableColumnHeader>
+          <TableColumnHeader><Label>Version</Label><Width>16</Width></TableColumnHeader>
+          <TableColumnHeader><Label>Message</Label></TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <Wrap />
+            <TableColumnItems>
+              <TableColumnItem>
+                <ScriptBlock>
+                  $s = $_.Severity
+                  $style = $null
+                  if (Get-Variable -Name PSStyle -ErrorAction Ignore) {
+                    switch ($s) {
+                      'Error'       { $style = $PSStyle.Foreground.BrightRed }
+                      'Warning'     { $style = $PSStyle.Foreground.BrightYellow }
+                      'Information' { $style = $PSStyle.Foreground.BrightBlack }
+                    }
+                  }
+                  if ($style) { "$style$s$($PSStyle.Reset)" } else { $s }
+                </ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem><PropertyName>Issue</PropertyName></TableColumnItem>
+              <TableColumnItem><PropertyName>Name</PropertyName></TableColumnItem>
+              <TableColumnItem><PropertyName>Version</PropertyName></TableColumnItem>
+              <TableColumnItem><PropertyName>Message</PropertyName></TableColumnItem>
             </TableColumnItems>
           </TableRowEntry>
         </TableRowEntries>

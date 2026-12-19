@@ -18,6 +18,7 @@ function Remove-MMOldVersion {
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'ShouldProcess is called by Remove-MMInstallation, using the calling cmdlet passed in -Cmdlet.')]
     param(
         [string[]]$Name,
+        [string[]]$Exclude,
         [int]$Keep = 1,
         [string[]]$Scope,
         [switch]$Force,
@@ -28,7 +29,7 @@ function Remove-MMOldVersion {
     )
 
     $all = @(Get-MMInstalledVersion -IncludeSystem) + @($Planned | Where-Object { $_ })
-    $old = Get-MMOldVersion -Installation $all -Name $Name -Keep $Keep -Scope $Scope -Force:$Force
+    $old = Get-MMOldVersion -Installation $all -Name $Name -Exclude $Exclude -Keep $Keep -Scope $Scope -Force:$Force
 
     foreach ($i in $old.System) { Write-Verbose "Skipping $($i.Name) $($i.Version): ships with PowerShell or Windows." }
     foreach ($i in $old.Loaded) {

@@ -20,13 +20,14 @@ function Get-MMOldVersion {
     param(
         [Parameter(Mandatory)][AllowEmptyCollection()][object[]]$Installation,
         [string[]]$Name = '*',
+        [string[]]$Exclude,
         [int]$Keep = 1,
         [string[]]$Scope,
         [switch]$Force
     )
 
     $result = [pscustomobject]@{ Removable = @(); System = @(); Loaded = @(); Required = @() }
-    $modules = @(Group-MMInstallation -Installation @($Installation | Where-Object { Test-MMNameMatch $_.Name $Name }))
+    $modules = @(Group-MMInstallation -Installation @($Installation | Where-Object { (Test-MMNameMatch $_.Name $Name) -and -not ($Exclude -and (Test-MMNameMatch $_.Name $Exclude)) }))
 
     $candidates = [System.Collections.Generic.List[object]]::new()
     $system = [System.Collections.Generic.List[object]]::new()

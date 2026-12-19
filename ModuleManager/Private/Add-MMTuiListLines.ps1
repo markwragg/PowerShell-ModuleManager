@@ -98,6 +98,7 @@ function Add-MMTuiListLines {
         $nameText = $row.Name
         if ($info.IsLoaded) { $nameText = "$nameText *" }
         $statusInfo = $script:MMStatusDisplay[$row.Status]
+        if ($row.Status -eq 'UpdateAvailable' -and $row.PSObject.Properties['UpdateType'] -and $row.UpdateType -eq 'Major') { $statusInfo = $script:MMStatusDisplay.MajorUpdate }
         if ($State.Group) {
             $glyph = $script:MMGlyph
             if ($row.Indent) {

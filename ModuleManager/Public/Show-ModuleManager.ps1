@@ -127,6 +127,10 @@ function Show-ModuleManager {
         names, or objects with a Name property, such as the output of Get-ManagedModuleUpdate,
         Get-ManagedModule or Get-Module.
 
+    .PARAMETER Exclude
+        Leave out modules with these names. Wildcards are supported: modman -Exclude Az.* shows
+        every module but the Az ones.
+
     .PARAMETER Scope
         Only show modules in these scopes.
 
@@ -259,6 +263,9 @@ function Show-ModuleManager {
         [SupportsWildcards()]
         [string[]]$Name = '*',
 
+        [SupportsWildcards()]
+        [string[]]$Exclude,
+
         [ValidateSet('CurrentUser', 'AllUsers', 'System', 'Other')]
         [string[]]$Scope,
 
@@ -342,6 +349,7 @@ function Show-ModuleManager {
 
         $state = New-MMTuiState -Options @{
             Name              = [string[]]$names
+            Exclude           = $Exclude
             Scope             = $Scope
             IncludeSystem     = [bool]$IncludeSystem
             IncludePrerelease = [bool]$IncludePrerelease
@@ -393,13 +401,14 @@ function Show-ModuleManager {
             while (-not $state.Quit) {
                 if ($state.Job -and (Receive-MMTuiLookup $state)) { Update-MMTuiVisible $state; $dirty = $true }
                 if ($state.Task -and (Receive-MMTuiTask $state)) { $dirty = $true }
+                if ($state.Notes -and (Receive-MMTuiReleaseNotes $state)) { $dirty = $true }
                 if ($state.Detail -and $state.Mode -ne 'list' -and (Update-MMTuiDetailSize $state)) { $dirty = $true }
                 if ($state.Mode -eq 'list' -and (Update-MMTuiReclaimable $state)) {
                     # Sorted by Reclaimable, the list is sorted again once it's all worked out.
                     Update-MMTuiVisible $state -IfChanged
                     $dirty = $true
                 }
-                if ($state.Job -or $state.Task) {
+                if ($state.Job -or $state.Task -or $state.Notes) {
                     if (([datetime]::UtcNow - $lastSpin).TotalMilliseconds -ge 150) {
                         $state.Spinner++; $lastSpin = [datetime]::UtcNow; $dirty = $true
                     }
@@ -429,6 +438,7 @@ function Show-ModuleManager {
             Stop-MMTuiTask $state -Closing
             Stop-MMTuiLookup $state -Closing
             Stop-MMTuiReclaimable $state
+            Stop-MMTuiReleaseNotes $state
             Disable-MMTuiMouse $state.Mouse
             Exit-MMTuiScreen
             $script:MMTuiHyperlink = $false

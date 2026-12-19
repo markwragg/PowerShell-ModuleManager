@@ -182,5 +182,6 @@ function Invoke-MMTuiKey {
         'x' { Request-MMTuiUninstall $State }
         'm' { Request-MMTuiMove $State }
         'o' { Request-MMTuiRemoveOld $State (Get-MMTuiTarget $State) }
+        'n' { if ($State.Visible.Count) { Show-MMTuiReleaseNotes $State $State.Visible[$State.Cursor] } }
     }
 }

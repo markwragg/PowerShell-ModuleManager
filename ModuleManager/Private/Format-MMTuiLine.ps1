@@ -21,7 +21,8 @@ function Format-MMTuiLine {
     $esc = [char]27
     foreach ($seg in $Segments) {
         if ($null -eq $seg) { continue }
-        $text = [string]$seg[0]
+        # Much of the text comes from module publishers: written without escape sequences or control characters.
+        $text = ConvertTo-MMSafeText ([string]$seg[0])
         $style = $null
         if ($seg.Count -gt 1 -and $seg[1]) { $style = $st[[string]$seg[1]] }
         $link = $null

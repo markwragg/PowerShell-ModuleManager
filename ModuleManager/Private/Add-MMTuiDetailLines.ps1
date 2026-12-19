@@ -46,6 +46,15 @@ function Add-MMTuiDetailLines {
         $Lines.Add((Format-MMTuiLine @(, @(" $note", 'Yellow')) $Width))
         $headLines++
     }
+    # What keeps a held module from its newest version (see Set-ManagedModuleHold).
+    if ($row.Result -and $row.Result.PSObject.Properties['Held'] -and $row.Result.Held -and $optional - $headLines -ge 1) {
+        $holdText = ' Held: not updated'
+        if ($row.Result.HoldVersion) { $holdText = " Held at $($row.Result.HoldVersion): only updated within those versions" }
+        if ($row.Result.HoldReason) { $holdText += " ($($row.Result.HoldReason))" }
+        $holdText += '. Remove-ManagedModuleHold lifts it.'
+        $Lines.Add((Format-MMTuiLine @(, @($holdText, 'Yellow')) $Width))
+        $headLines++
+    }
     if ($info.Description -and $optional - $headLines -ge 1) {
         $Lines.Add((Format-MMTuiLine @(, @(" $($info.Description)", 'Dim')) $Width))
         $headLines++

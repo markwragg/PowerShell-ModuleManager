@@ -41,6 +41,9 @@ function Move-ManagedModule {
         Get-ManagedModule -AllVersions. Versions that ship with PowerShell or Windows don't
         count, as they're never moved.
 
+    .PARAMETER Exclude
+        Leave out modules with these names. Wildcards are supported.
+
     .PARAMETER Version
         Only move these versions (for example '1.2.0' or '2.0.0-beta1'). Wildcards are supported.
 
@@ -86,6 +89,10 @@ function Move-ManagedModule {
 
         [Parameter(ParameterSetName = 'ByName')]
         [SupportsWildcards()]
+        [string[]]$Exclude,
+
+        [Parameter(ParameterSetName = 'ByName')]
+        [SupportsWildcards()]
         [string[]]$Version,
 
         [Parameter(ParameterSetName = 'ByName')]
@@ -115,6 +122,7 @@ function Move-ManagedModule {
         if ($PSCmdlet.ParameterSetName -eq 'ByName') {
             $matched = @($all | Where-Object {
                     (Test-MMNameMatch $_.Name $Name) -and
+                    -not ($Exclude -and (Test-MMNameMatch $_.Name $Exclude)) -and
                     (-not $Version -or (Test-MMNameMatch $_.Version $Version)) -and
                     (-not $Scope -or $Scope -contains $_.Scope)
                 })

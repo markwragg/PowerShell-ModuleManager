@@ -15,8 +15,16 @@ function Update-MMTuiStatus {
             $row.Status = Get-MMUpdateStatus -Module $row.Info -Result $result
             # A different module of the same name (see Get-MMUpdateStatus) has no latest version to show.
             if ($row.Status -eq 'NotInRepository') { $row.Latest = '' } else { $row.Latest = [string]$result.Version }
+            # A held module shows the newest version, which the hold keeps it from.
+            if ($row.Status -eq 'Held' -and $result.PSObject.Properties['NewestVersion'] -and $result.NewestVersion) { $row.Latest = [string]$result.NewestVersion }
+            $type = $null
+            if ($row.Status -eq 'UpdateAvailable') { $type = Get-MMUpdateType ([string]$row.Info.Version) $row.Latest }
+            $row | Add-Member -NotePropertyName UpdateType -NotePropertyValue $type -Force
         }
-        elseif ($checking) { $row.Status = 'Checking'; $row.Latest = '' }
-        else { $row.Status = 'Unknown'; $row.Latest = '' }
+        else {
+            if ($checking) { $row.Status = 'Checking' } else { $row.Status = 'Unknown' }
+            $row.Latest = ''
+            $row | Add-Member -NotePropertyName UpdateType -NotePropertyValue $null -Force
+        }
     }
 }
