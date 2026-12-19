@@ -56,6 +56,8 @@ function Receive-MMTuiReleaseNotes {
             $heading = [string]$g.Newest.Version
             if ($g.Oldest -ne $g.Newest) { $heading = "$($g.Oldest.Version) - $heading" }
             if ($g.Newest.Published -is [datetime]) { $heading = "$heading ($($g.Newest.Published.ToString('yyyy-MM-dd')))" }
+            # Notes read from the module's change log (see Resolve-MMChangelogNote) say so, as they're the file as it is now.
+            if ($g.Newest.PSObject.Properties['Source'] -and $g.Newest.Source) { $heading = "$heading, from $($g.Newest.Source)" }
             $State.Log.Add(@{ Text = $heading; Style = 'Bold' })
             if ($g.Notes) { $State.Log.Add(@{ Text = $g.Notes.Replace("`t", '    '); Style = $null; Markdown = $true }) }
             else { $State.Log.Add(@{ Text = 'No release notes.'; Style = 'Dim' }) }

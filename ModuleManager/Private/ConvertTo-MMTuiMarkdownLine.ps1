@@ -17,7 +17,8 @@ function ConvertTo-MMTuiMarkdownLine {
     $Width = [Math]::Max(10, $Width)
     $inline = [regex]::new('(`+)(.+?)\1|\*\*(.+?)\*\*')
     foreach ($raw in ($Text -split '\r?\n')) {
-        $line = $raw.TrimEnd()
+        # Without escape sequences or control characters (the text is a publisher's), so it wraps to the right width.
+        $line = (ConvertTo-MMSafeText $raw).TrimEnd()
         if (-not $line) { , @(, @('', $null)); continue }
 
         $lineStyle = $null

@@ -43,7 +43,8 @@ function Show-MMTuiReleaseNotes {
         [void]$ps.AddScript({
                 param($ModulePath, $Arguments)
                 $module = Import-Module $ModulePath -PassThru -DisableNameChecking
-                & $module { param($Arguments) Get-MMUpdateReleaseNote @Arguments } $Arguments
+                # Notes that are only a link to a change log on GitHub are replaced with the version's section of it.
+                & $module { param($Arguments) Resolve-MMChangelogNote -Note @(Get-MMUpdateReleaseNote @Arguments) } $Arguments
             }).AddArgument($MyInvocation.MyCommand.Module.Path).AddArgument(@{
                 Name = [string]$result.Name; Repository = [string]$result.Repository; FromVersion = $installed; ToVersion = $version
                 Prerelease = [bool]($result.PSObject.Properties['Prerelease'] -and $result.Prerelease)

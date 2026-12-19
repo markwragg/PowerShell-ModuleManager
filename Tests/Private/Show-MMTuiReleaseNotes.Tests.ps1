@@ -172,6 +172,12 @@ Describe 'Update release notes in the terminal UI' {
             )
             $s.Log[2]['Markdown'] | Should -BeTrue
             $s.Message | Should -BeLike 'Release notes for the 4 versions in MMThing''s update.*'
+
+            # Notes read from a change log say so.
+            $fromLog = [pscustomobject]@{ Version = '1.4.0'; Published = [datetime]'2025-06-01'; ReleaseNotes = 'From the file'; Source = 'CHANGELOG.md' }
+            Set-FakeNotesJob $s @(, $fromLog)
+            Receive-MMTuiReleaseNotes $s | Should -BeTrue
+            $s.Log[1].Text | Should -Be '1.4.0 (2025-06-01), from CHANGELOG.md'
         }
     }
 
