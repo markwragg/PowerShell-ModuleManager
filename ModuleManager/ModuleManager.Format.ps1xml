@@ -239,5 +239,108 @@
       </TableControl>
     </View>
 
+    <!--
+      Release notes (Get-ManagedModuleReleaseNote), shown like a change log: a heading per version, then
+      its notes, indented. The notes come from publishers, so terminal escape sequences and control
+      characters are removed from them (as ConvertTo-MMSafeText does, which these script blocks can't
+      call), keeping line breaks.
+    -->
+    <View>
+      <Name>ModuleManager.ReleaseNote</Name>
+      <ViewSelectedBy>
+        <TypeName>ModuleManager.ReleaseNote</TypeName>
+      </ViewSelectedBy>
+      <CustomControl>
+        <CustomEntries>
+          <CustomEntry>
+            <CustomItem>
+              <ExpressionBinding>
+                <ScriptBlock>
+                  $styled = [bool](Get-Variable -Name PSStyle -ErrorAction Ignore)
+                  $safe = { param($t) [regex]::Replace([regex]::Replace([string]$t, '(?:\x1b\[|\x9b)[0-?]*[ -/]*[@-~]|(?:\x1b\]|\x9d)[^\x07\x1b\x9c]*(?:\x07|\x1b\\|\x9c)?', ''), '[\x00-\x1F\x7F-\x9F]', '') }
+                  $heading = "$(&amp; $safe $_.Name) $(&amp; $safe $_.Version)"
+                  $details = @()
+                  if ($_.Published -is [datetime]) { $details += $_.Published.ToString('yyyy-MM-dd') }
+                  if ($_.Source) { $details += "from $(&amp; $safe $_.Source)" }
+                  $details = if ($details) { " ($($details -join ', '))" } else { '' }
+                  if ($styled) { "$($PSStyle.Bold)$($PSStyle.Foreground.BrightCyan)$heading$($PSStyle.Reset)$($PSStyle.Foreground.BrightBlack)$details$($PSStyle.Reset)" }
+                  else { "$heading$details" }
+                </ScriptBlock>
+              </ExpressionBinding>
+              <NewLine />
+              <ExpressionBinding>
+                <ScriptBlock>
+                  # Indented by two spaces, and wrapped at spaces to the console's width, with a wrapped
+                  # line lined up under its text (after a list item's "* " or "- ").
+                  $notes = [string]$_.ReleaseNotes
+                  $notes = [regex]::Replace($notes, '(?:\x1b\[|\x9b)[0-?]*[ -/]*[@-~]|(?:\x1b\]|\x9d)[^\x07\x1b\x9c]*(?:\x07|\x1b\|\x9c)?', '')
+                  $notes = $notes.Replace("`r`n", "`n").Replace("`r", "`n").Replace("`t", '    ')
+                  $notes = [regex]::Replace($notes, '[\x00-\x09\x0B-\x1F\x7F-\x9F]', '').Trim("`n").TrimEnd()
+                  if (-not $notes.Trim()) {
+                    if (Get-Variable -Name PSStyle -ErrorAction Ignore) { return "  $($PSStyle.Foreground.BrightBlack)(no release notes)$($PSStyle.Reset)" }
+                    return '  (no release notes)'
+                  }
+                  $width = 120
+                  try { if ($Host.UI.RawUI.BufferSize.Width -gt 20) { $width = $Host.UI.RawUI.BufferSize.Width - 1 } } catch { }
+                  $lines = foreach ($line in $notes.Split("`n")) {
+                    $line = $line.TrimEnd()
+                    $lead = [regex]::Match($line, '^\s*(?:[*+-]\s+|\d+[.)]\s+)?').Length
+                    $first = '  '
+                    $rest = ' ' * (2 + $lead)
+                    if ($lead -ge $width - 22) { $rest = '    ' }
+                    $out = $first
+                    $text = $line
+                    while ($out.Length + $text.Length -gt $width) {
+                      $room = $width - $out.Length
+                      $cut = $text.LastIndexOf(' ', [Math]::Min($room, $text.Length - 1))
+                      if ($cut -le ($text.Length - $text.TrimStart().Length)) { $cut = $room }
+                      $out + $text.Substring(0, $cut).TrimEnd()
+                      $text = $text.Substring($cut).TrimStart()
+                      $out = $rest
+                    }
+                    $out + $text
+                  }
+                  ($lines | ForEach-Object { $_.TrimEnd() }) -join "`n"
+                </ScriptBlock>
+              </ExpressionBinding>
+              <NewLine />
+            </CustomItem>
+          </CustomEntry>
+        </CustomEntries>
+      </CustomControl>
+    </View>
+
+    <!-- Format-Table: one row per version, with the first line of its notes. -->
+    <View>
+      <Name>ModuleManager.ReleaseNote.Table</Name>
+      <ViewSelectedBy>
+        <TypeName>ModuleManager.ReleaseNote</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <TableHeaders>
+          <TableColumnHeader><Label>Name</Label><Width>30</Width></TableColumnHeader>
+          <TableColumnHeader><Label>Version</Label><Width>16</Width></TableColumnHeader>
+          <TableColumnHeader><Label>Published</Label><Width>10</Width></TableColumnHeader>
+          <TableColumnHeader><Label>Notes</Label></TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <TableColumnItems>
+              <TableColumnItem><PropertyName>Name</PropertyName></TableColumnItem>
+              <TableColumnItem><PropertyName>Version</PropertyName></TableColumnItem>
+              <TableColumnItem><ScriptBlock>if ($_.Published -is [datetime]) { $_.Published.ToString('yyyy-MM-dd') }</ScriptBlock></TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>
+                  $notes = [regex]::Replace([string]$_.ReleaseNotes, '(?:\x1b\[|\x9b)[0-?]*[ -/]*[@-~]|(?:\x1b\]|\x9d)[^\x07\x1b\x9c]*(?:\x07|\x1b\\|\x9c)?', '')
+                  $first = @($notes -split '\r?\n|\r' | ForEach-Object { $_.Trim() } | Where-Object { $_ }) | Select-Object -First 1
+                  [regex]::Replace([string]$first, '[\x00-\x1F\x7F-\x9F]', ' ')
+                </ScriptBlock>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+
   </ViewDefinitions>
 </Configuration>

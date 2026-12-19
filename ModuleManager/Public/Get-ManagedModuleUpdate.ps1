@@ -36,7 +36,8 @@ function Get-ManagedModuleUpdate {
         NewestVersion the newest of all.
 
         Each result has the latest version's release notes (ReleaseNotes), when the repository
-        has them.
+        has them. Pipe the results to Get-ManagedModuleReleaseNote for the notes of every version
+        an update brings.
 
     .PARAMETER Name
         One or more module names. Wildcards are supported. Accepts pipeline input from
@@ -100,6 +101,11 @@ function Get-ManagedModuleUpdate {
         (Get-ManagedModuleUpdate Pester).ReleaseNotes
 
         Shows the release notes of the latest version of Pester.
+
+    .EXAMPLE
+        Get-ManagedModuleUpdate -Outdated | Get-ManagedModuleReleaseNote
+
+        Gets the release notes of every version each available update brings, not only the latest.
     #>
     [CmdletBinding()]
     [OutputType('ModuleManager.ModuleUpdate')]

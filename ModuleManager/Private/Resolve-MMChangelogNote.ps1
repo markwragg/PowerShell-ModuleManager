@@ -25,7 +25,7 @@ function Resolve-MMChangelogNote {
     foreach ($n in @($Note)) {
         if (-not $n) { continue }
         $out = $n | Select-Object -Property *, @{ Name = 'Source'; Expression = { $null } }
-        $m = $link.Match(([string]$n.ReleaseNotes).Trim())
+        $m = $link.Match("$($n.ReleaseNotes)".Trim())
         if ($m.Success) {
             $raw = "https://raw.githubusercontent.com/$($m.Groups['owner'].Value)/$($m.Groups['repo'].Value)/$($m.Groups['path'].Value)"
             if (-not $files.ContainsKey($raw)) {

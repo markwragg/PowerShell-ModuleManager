@@ -1,5 +1,10 @@
 # Change Log
 
+## !Deploy 1.2.0
+
+* [feature] `Get-ManagedModuleReleaseNote` gets the release notes of every version an update brings, newest first, as the terminal UI's N key shows them. Pipe `Get-ManagedModuleUpdate -Outdated` to it, or give `-FromVersion` and `-ToVersion`. Notes that are only a link to a change log on GitHub are replaced with that version's section of it.
+* [fix] In the terminal UI, pressing N for an update that includes a version with no release notes (such as PSParquet 0.2.16) failed with "You cannot call a method on a null-valued expression" and showed only the latest version's notes.
+
 ## [1.1.2] - 2026-12-19
 
 * [fix] Updating a module that PowerShellGet installed failed with an error that it is not digitally signed when the newest PowerShellGet on the computer is a PowerShellGet 3 beta, as its `Install-Module` refuses modules that aren't signed. PowerShellGet 3 installs with PSResourceGet, so `Update-ManagedModule` (and the terminal UI) now installs with PSResourceGet itself, without that check, as `Update-PSResource` does.
