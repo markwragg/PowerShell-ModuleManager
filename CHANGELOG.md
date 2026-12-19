@@ -1,6 +1,6 @@
 # Change Log
 
-## [Unreleased]
+## !Deploy 1.1.0
 
 * [feature] `Set-ManagedModuleHold` holds a module back from updates, altogether or within a version range, with an optional reason: `Set-ManagedModuleHold Pester -Version 5.* -Reason 'Our tests need Pester 5'` keeps Pester at the newest 5.x. Names can be wildcard patterns (`Az.*`). `Get-ManagedModuleUpdate` reports a module that a hold keeps from a newer version as `Held`, with the hold in its `Hold` and `HoldReason` properties and the newest version in `NewestVersion`, and `Update-ManagedModule` skips it (or updates it within its range); `-IgnoreHold` updates it anyway. The terminal UI shows it as **Held**, and says what the hold is in its details view. `Get-ManagedModuleHold` lists the holds and `Remove-ManagedModuleHold` lifts them. Holds are kept in `$HOME/.modulemanager/settings.json`.
 * [feature] `Get-ManagedModuleUpdate` has an `UpdateType` property (and a **Type** column) that says whether an update is `Major`, `Minor` or `Patch`. `Update-ManagedModule -NoMajor` (and `Get-ManagedModuleUpdate -NoMajor`) updates each module to the newest version of the major version installed, such as Az 13.2.0 to the newest 13.x rather than 14.0.0; a module with only a new major version is reported as `Held`. In the terminal UI, a major update shows as **Major update**, in yellow.
