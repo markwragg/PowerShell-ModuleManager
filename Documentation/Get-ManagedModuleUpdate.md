@@ -51,6 +51,8 @@ NewestVersion the newest of all.
 
 Each result has the latest version's release notes (ReleaseNotes), when the repository
 has them.
+Pipe the results to Get-ManagedModuleReleaseNote for the notes of every version
+an update brings.
 
 ## EXAMPLES
 
@@ -88,6 +90,13 @@ Lists the modules with a new major version, which may have breaking changes.
 ```
 
 Shows the release notes of the latest version of Pester.
+
+### EXAMPLE 6
+```
+Get-ManagedModuleUpdate -Outdated | Get-ManagedModuleReleaseNote
+```
+
+Gets the release notes of every version each available update brings, not only the latest.
 
 ## PARAMETERS
 
