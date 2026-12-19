@@ -523,8 +523,11 @@ $script:MMSortGlyph = @{
 
 $script:MMStatusDisplay = @{
     UpdateAvailable = @('Update available', 'Yellow')
-    # A major version update (see Get-MMUpdateType): shown instead of Update available.
-    MajorUpdate     = @('Major update', 'Yellow')
+    # The kind of update (see Get-MMUpdateType), shown instead of Update available when it is known.
+    # A major update is the kind most likely to break scripts, so it stands out.
+    MajorUpdate     = @('Major update', 'Magenta')
+    MinorUpdate     = @('Minor update', 'Yellow')
+    PatchUpdate     = @('Patch update', 'Yellow')
     # Newer versions are out, but a hold keeps the module from them (see Set-ManagedModuleHold).
     Held            = @('Held', 'Dim')
     UpToDate        = @('Up to date', 'Green')

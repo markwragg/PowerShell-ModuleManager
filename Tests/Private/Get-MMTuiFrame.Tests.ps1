@@ -166,6 +166,26 @@ Describe 'Get-MMTuiFrame' {
         }
     }
 
+    It 'Says what kind of update is available, with major updates in magenta' {
+        InModuleScope ModuleManager -Parameters @{ Options = $TuiOptions } {
+            $s = New-MMTuiState -Options $Options
+            Update-MMTuiRows $s; Update-MMTuiVisible $s
+            $type = @{ MMAlpha = 'Major'; MMBeta = 'Minor'; MMDependent = 'Patch'; MMGamma = $null }
+            foreach ($r in $s.Rows) {
+                $r.Status = 'UpdateAvailable'
+                $r | Add-Member -NotePropertyName UpdateType -NotePropertyValue $type[$r.Name] -Force
+            }
+            $lines = @((Get-MMTuiFrame $s 120 15) -split "`r`n")
+            function Line([string]$Name) { $lines | Where-Object { ($_ -replace "$([char]27)\[[0-9;?]*[a-zA-Z]", '') -match " $Name\s" } }
+
+            (Line MMAlpha) | Should -Match ([regex]::Escape("$($script:MMStyle.Magenta)Major update"))
+            (Line MMBeta) | Should -Match ([regex]::Escape("$($script:MMStyle.Yellow)Minor update"))
+            (Line MMDependent) | Should -Match ([regex]::Escape("$($script:MMStyle.Yellow)Patch update"))
+            # Not known (such as when the versions can't be compared): it just says there's an update.
+            (Line MMGamma) | Should -Match ([regex]::Escape("$($script:MMStyle.Yellow)Update available"))
+        }
+    }
+
     It 'Says it is scanning before the first scan has finished' {
         InModuleScope ModuleManager -Parameters @{ Options = $TuiOptions } {
             $s = New-MMTuiState -Options $Options

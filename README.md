@@ -168,7 +168,7 @@ Export-ManagedModule modules.json; Restore-ManagedModule modules.json -WhatIf
 ```
  ModuleManager  222 modules  |  151 updates  |  view: All  |  sort: Status    | / Updating 76 module(s) 41%
     Name                          Installed       Latest           #  Scope        Status
- [ ]  AIShell                     1.0.3-preview3  1.0.8-preview8   1  CurrentUser  Update available
+ [ ]  AIShell                     1.0.3-preview3  1.0.8-preview8   1  CurrentUser  Patch update
  [x]► Az (+92)                    13.2.0          17.0.0           9  CurrentUser  75 updates
  [ ]  Az.CostManagement           0.4.2                            2  CurrentUser  Up to date
  [ ]  Pester                      6.2.0           6.2.0           11  CurrentUser… Up to date
@@ -180,8 +180,9 @@ Export-ManagedModule modules.json; Restore-ManagedModule modules.json -WhatIf
  Up/Dn move  Space select  A select updates  Enter details  U update selected  X uninstall selected ...
 ```
 
-The update check runs in the background, so you can use the list while it fills in. A major update (such as
-1.x to 2.0) shows as **Major update**, in yellow, as it's the kind most likely to break scripts. A module held
+The update check runs in the background, so you can use the list while it fills in. The Status column says what kind of update
+is available: **Major update** (such as 1.x to 2.0), in magenta, as it's the kind most likely to break scripts,
+**Minor update** or **Patch update**. A module held
 back by `Set-ManagedModuleHold` shows as **Held** when there's a newer version it's kept from, and its details
 view says what the hold is.
 
