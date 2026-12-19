@@ -166,7 +166,7 @@ Describe 'Get-MMTuiFrame' {
         }
     }
 
-    It 'Says what kind of update is available, with major updates and their latest version in magenta' {
+    It 'Says what kind of update is available, with major updates and their latest version in bold magenta' {
         InModuleScope ModuleManager -Parameters @{ Options = $TuiOptions } {
             $s = New-MMTuiState -Options $Options
             Update-MMTuiRows $s; Update-MMTuiVisible $s
@@ -179,14 +179,14 @@ Describe 'Get-MMTuiFrame' {
             $lines = @((Get-MMTuiFrame $s 120 15) -split "`r`n")
             function Line([string]$Name) { $lines | Where-Object { ($_ -replace "$([char]27)\[[0-9;?]*[a-zA-Z]", '') -match " $Name\s" } }
 
-            (Line MMAlpha) | Should -Match ([regex]::Escape("$($script:MMStyle.Magenta)Major update"))
+            (Line MMAlpha) | Should -Match ([regex]::Escape("$($script:MMStyle.BoldMagenta)Major update"))
             (Line MMBeta) | Should -Match ([regex]::Escape("$($script:MMStyle.Yellow)Minor update"))
             (Line MMDependent) | Should -Match ([regex]::Escape("$($script:MMStyle.Yellow)Patch update"))
             # Not known (such as when the versions can't be compared): it just says there's an update.
             (Line MMGamma) | Should -Match ([regex]::Escape("$($script:MMStyle.Yellow)Update available"))
 
             # The latest version is coloured to match.
-            (Line MMAlpha) | Should -Match ([regex]::Escape("$($script:MMStyle.Magenta)9.8.7"))
+            (Line MMAlpha) | Should -Match ([regex]::Escape("$($script:MMStyle.BoldMagenta)9.8.7"))
             (Line MMBeta) | Should -Match ([regex]::Escape("$($script:MMStyle.Yellow)9.8.7"))
             (Line MMGamma) | Should -Match ([regex]::Escape("$($script:MMStyle.Yellow)9.8.7"))
         }
