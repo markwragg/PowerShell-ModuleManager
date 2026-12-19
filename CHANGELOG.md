@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-* [feature] The terminal UI's Status column says what kind of update is available, **Major update**, **Minor update** or **Patch update**, rather than **Update available**, with major updates in magenta, as they're the kind most likely to break scripts.
+* [feature] The terminal UI's Status column says what kind of update is available, **Major update**, **Minor update** or **Patch update**, rather than **Update available**, with major updates (and their version in the Latest column) in magenta, as they're the kind most likely to break scripts. **Unlisted** and **Version unlisted**, which were magenta too, are now grey.
 
 ## [1.1.0] - 2026-12-19
 

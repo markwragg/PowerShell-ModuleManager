@@ -166,13 +166,14 @@ Describe 'Get-MMTuiFrame' {
         }
     }
 
-    It 'Says what kind of update is available, with major updates in magenta' {
+    It 'Says what kind of update is available, with major updates and their latest version in magenta' {
         InModuleScope ModuleManager -Parameters @{ Options = $TuiOptions } {
             $s = New-MMTuiState -Options $Options
             Update-MMTuiRows $s; Update-MMTuiVisible $s
             $type = @{ MMAlpha = 'Major'; MMBeta = 'Minor'; MMDependent = 'Patch'; MMGamma = $null }
             foreach ($r in $s.Rows) {
                 $r.Status = 'UpdateAvailable'
+                $r.Latest = '9.8.7'
                 $r | Add-Member -NotePropertyName UpdateType -NotePropertyValue $type[$r.Name] -Force
             }
             $lines = @((Get-MMTuiFrame $s 120 15) -split "`r`n")
@@ -183,6 +184,11 @@ Describe 'Get-MMTuiFrame' {
             (Line MMDependent) | Should -Match ([regex]::Escape("$($script:MMStyle.Yellow)Patch update"))
             # Not known (such as when the versions can't be compared): it just says there's an update.
             (Line MMGamma) | Should -Match ([regex]::Escape("$($script:MMStyle.Yellow)Update available"))
+
+            # The latest version is coloured to match.
+            (Line MMAlpha) | Should -Match ([regex]::Escape("$($script:MMStyle.Magenta)9.8.7"))
+            (Line MMBeta) | Should -Match ([regex]::Escape("$($script:MMStyle.Yellow)9.8.7"))
+            (Line MMGamma) | Should -Match ([regex]::Escape("$($script:MMStyle.Yellow)9.8.7"))
         }
     }
 

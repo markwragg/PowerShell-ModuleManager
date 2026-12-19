@@ -181,7 +181,7 @@ Export-ManagedModule modules.json; Restore-ManagedModule modules.json -WhatIf
 ```
 
 The update check runs in the background, so you can use the list while it fills in. The Status column says what kind of update
-is available: **Major update** (such as 1.x to 2.0), in magenta, as it's the kind most likely to break scripts,
+is available: **Major update** (such as 1.x to 2.0), with its latest version, in magenta, as it's the kind most likely to break scripts,
 **Minor update** or **Patch update**. A module held
 back by `Set-ManagedModuleHold` shows as **Held** when there's a newer version it's kept from, and its details
 view says what the hold is.
