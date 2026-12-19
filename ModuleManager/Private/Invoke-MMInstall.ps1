@@ -40,6 +40,17 @@ function Invoke-MMInstall {
                 "$InstalledBy's own commands, such as $($commands[$InstalledBy]), may not recognise the new version.")
         }
     }
+    # PowerShellGet 3 (only ever released as a beta, but installed on some computers, where it's the
+    # newest PowerShellGet) isn't PowerShellGet at all: its Install-Module calls Install-PSResource,
+    # which records the install as PSResourceGet's. It also always adds -AuthenticodeCheck, which
+    # refuses any module that isn't signed (most aren't). So call Install-PSResource directly.
+    $powerShellGet = $null
+    if ($backend -eq 'PowerShellGet') { $powerShellGet = Get-Command -Name PowerShellGet\Install-Module -ErrorAction Ignore }
+    if ($powerShellGet -and $powerShellGet.PSObject.Properties['Version'] -and $powerShellGet.Version -and $powerShellGet.Version.Major -ge 3 -and
+        (Get-Command -Name 'Microsoft.PowerShell.PSResourceGet\Install-PSResource' -ErrorAction Ignore)) {
+        Write-Verbose "Installing $Name $Version with PSResourceGet, as PowerShellGet 3 does: its Install-Module refuses modules that aren't signed."
+        $backend = 'PSResourceGet'
+    }
     # PowerShellGet 1.x can't install prereleases; PSResourceGet, if it's here, can.
     if ($backend -eq 'PowerShellGet' -and $Prerelease -and
         -not (Get-Command -Name PowerShellGet\Install-Module).Parameters.ContainsKey('AllowPrerelease') -and

@@ -21,6 +21,13 @@ Describe 'Invoke-MMInstall' {
         if (-not $script:HasBoth) { Set-ItResult -Skipped -Because 'PSResourceGet and PowerShellGet are not both installed'; return }
         Mock -ModuleName ModuleManager Install-PSResource {}
         Mock -ModuleName ModuleManager Install-Module {}
+        # PowerShellGet 2, whichever PowerShellGet this computer has (see the PowerShellGet 3 tests).
+        Mock -ModuleName ModuleManager Get-Command -ParameterFilter { $Name -eq 'PowerShellGet\Install-Module' } {
+            [pscustomobject]@{ Name = 'Install-Module'; Version = [version]'2.2.5'; Parameters = @{ Name = $null; AllowClobber = $null; AllowPrerelease = $null } }
+        }
+        Mock -ModuleName ModuleManager Get-Command -ParameterFilter { $Name -eq 'Microsoft.PowerShell.PSResourceGet\Install-PSResource' } {
+            [pscustomobject]@{ Name = 'Install-PSResource' }
+        }
     }
 
     It 'Installs with <Expected> when the module was installed by <InstalledBy> and the default is <Default>' -ForEach @(
@@ -61,6 +68,35 @@ Describe 'Invoke-MMInstall' {
             Invoke-MMInstall -Name MMAlpha -Version 2.0.0 -Repository PSGallery -Scope CurrentUser -InstalledBy PowerShellGet -WarningVariable w1
             Invoke-MMInstall -Name MMAlpha -Version 2.0.0 -Repository PSGallery -Scope CurrentUser -InstalledBy '' -WarningVariable w2
             $w1.Count + $w2.Count | Should -Be 0
+        }
+    }
+
+    Context 'PowerShellGet 3' {
+        BeforeEach {
+            # The PowerShellGet 3 beta's Install-Module calls Install-PSResource -AuthenticodeCheck.
+            Mock -ModuleName ModuleManager Get-Command -ParameterFilter { $Name -eq 'PowerShellGet\Install-Module' } {
+                [pscustomobject]@{ Name = 'Install-Module'; Version = [version]'3.0.23'; Parameters = @{ Name = $null; AllowClobber = $null; AllowPrerelease = $null } }
+            }
+        }
+
+        It 'Installs with PSResourceGet, without a warning, so modules that are not signed install' {
+            InModuleScope ModuleManager {
+                Mock Get-MMBackend { 'PSResourceGet' }
+                Invoke-MMInstall -Name MMAlpha -Version 2.0.0 -Repository PSGallery -Scope CurrentUser -InstalledBy PowerShellGet -WarningVariable warnings
+                Should -Invoke Install-PSResource -Times 1 -Exactly -ParameterFilter { $Name -eq 'MMAlpha' -and $Version -eq '[2.0.0]' -and -not $AuthenticodeCheck }
+                Should -Invoke Install-Module -Times 0 -Exactly
+                $warnings.Count | Should -Be 0
+            }
+        }
+
+        It "Uses PowerShellGet 3 when PSResourceGet isn't available" {
+            InModuleScope ModuleManager {
+                Mock Get-MMBackend { 'PowerShellGet' }
+                Mock Get-Command -ParameterFilter { $Name -eq 'Microsoft.PowerShell.PSResourceGet\Install-PSResource' } {}
+                Invoke-MMInstall -Name MMAlpha -Version 2.0.0 -Repository PSGallery -Scope CurrentUser -InstalledBy PowerShellGet
+                Should -Invoke Install-Module -Times 1 -Exactly
+                Should -Invoke Install-PSResource -Times 0 -Exactly
+            }
         }
     }
 

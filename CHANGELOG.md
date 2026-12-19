@@ -4,6 +4,7 @@
 
 * [feature] The terminal UI's Status column says what kind of update is available, **Major update**, **Minor update** or **Patch update**, rather than **Update available**, with major updates (and their version in the Latest column) in bold magenta, as they're the kind most likely to break scripts. **Unlisted** and **Version unlisted**, which were magenta too, are now orange.
 * [fix] Sorting by status in modman puts major updates first, then minor, then patch, and keeps rows with the same status together: **Held** and **Up to date**, and **Unlisted** and **Version unlisted**, were mixed together.
+* [fix] Updating a module that PowerShellGet installed failed with an error that it is not digitally signed when the newest PowerShellGet on the computer is a PowerShellGet 3 beta, as its `Install-Module` refuses modules that aren't signed. PowerShellGet 3 installs with PSResourceGet, so `Update-ManagedModule` (and the terminal UI) now installs with PSResourceGet itself, without that check, as `Update-PSResource` does.
 
 ## [1.1.0] - 2026-12-19
 
