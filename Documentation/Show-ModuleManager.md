@@ -7,33 +7,34 @@ Opens an interactive terminal UI for browsing, updating and uninstalling modules
 
 ### Local (Default)
 ```
-Show-ModuleManager [[-Name] <String[]>] [-Scope <String[]>] [-IncludeSystem] [-IncludePrerelease]
- [-Repository <String>] [-NoUpdateCheck] [-NoMouse] [-NoGroup] [-View <String>] [-Sort <String>] [-Descending]
- [-ThrottleLimit <Int32>] [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Show-ModuleManager [[-Name] <String[]>] [-Exclude <String[]>] [-Scope <String[]>] [-IncludeSystem]
+ [-IncludePrerelease] [-Repository <String>] [-NoUpdateCheck] [-NoMouse] [-NoGroup] [-View <String>]
+ [-Sort <String>] [-Descending] [-ThrottleLimit <Int32>] [-ProgressAction <ActionPreference>] [-WhatIf]
+ [-Confirm] [<CommonParameters>]
 ```
 
 ### ComputerName
 ```
-Show-ModuleManager [[-Name] <String[]>] [-Scope <String[]>] [-IncludeSystem] [-IncludePrerelease]
- [-Repository <String>] [-NoUpdateCheck] [-NoMouse] [-NoGroup] [-View <String>] [-Sort <String>] [-Descending]
- [-ThrottleLimit <Int32>] -ComputerName <String> [-Credential <PSCredential>] [-ConfigurationName <String>]
- [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Show-ModuleManager [[-Name] <String[]>] [-Exclude <String[]>] [-Scope <String[]>] [-IncludeSystem]
+ [-IncludePrerelease] [-Repository <String>] [-NoUpdateCheck] [-NoMouse] [-NoGroup] [-View <String>]
+ [-Sort <String>] [-Descending] [-ThrottleLimit <Int32>] -ComputerName <String> [-Credential <PSCredential>]
+ [-ConfigurationName <String>] [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Session
 ```
-Show-ModuleManager [[-Name] <String[]>] [-Scope <String[]>] [-IncludeSystem] [-IncludePrerelease]
- [-Repository <String>] [-NoUpdateCheck] [-NoMouse] [-NoGroup] [-View <String>] [-Sort <String>] [-Descending]
- [-ThrottleLimit <Int32>] -Session <PSSession> [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm]
- [<CommonParameters>]
+Show-ModuleManager [[-Name] <String[]>] [-Exclude <String[]>] [-Scope <String[]>] [-IncludeSystem]
+ [-IncludePrerelease] [-Repository <String>] [-NoUpdateCheck] [-NoMouse] [-NoGroup] [-View <String>]
+ [-Sort <String>] [-Descending] [-ThrottleLimit <Int32>] -Session <PSSession>
+ [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Edition
 ```
-Show-ModuleManager [[-Name] <String[]>] [-Scope <String[]>] [-IncludeSystem] [-IncludePrerelease]
- [-Repository <String>] [-NoUpdateCheck] [-NoMouse] [-NoGroup] [-View <String>] [-Sort <String>] [-Descending]
- [-ThrottleLimit <Int32>] -Edition <String> [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm]
- [<CommonParameters>]
+Show-ModuleManager [[-Name] <String[]>] [-Exclude <String[]>] [-Scope <String[]>] [-IncludeSystem]
+ [-IncludePrerelease] [-Repository <String>] [-NoUpdateCheck] [-NoMouse] [-NoGroup] [-View <String>]
+ [-Sort <String>] [-Descending] [-ThrottleLimit <Int32>] -Edition <String> [-ProgressAction <ActionPreference>]
+ [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -275,6 +276,23 @@ Required: False
 Position: 1
 Default value: *
 Accept pipeline input: True (ByPropertyName, ByValue)
+Accept wildcard characters: True
+```
+
+### -Exclude
+Leave out modules with these names.
+Wildcards are supported: modman -Exclude Az.* shows
+every module but the Az ones.
+
+```yaml
+Type: String[]
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
 Accept wildcard characters: True
 ```
 

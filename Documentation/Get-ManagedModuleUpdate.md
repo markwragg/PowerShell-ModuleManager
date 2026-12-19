@@ -6,9 +6,9 @@ Compares the installed version of each module with the latest version in its rep
 ## SYNTAX
 
 ```
-Get-ManagedModuleUpdate [[-Name] <String[]>] [-Scope <String[]>] [-Repository <String>] [-IncludePrerelease]
- [-Outdated] [-Refresh] [-IncludeSystem] [-ThrottleLimit <Int32>] [-ProgressAction <ActionPreference>]
- [<CommonParameters>]
+Get-ManagedModuleUpdate [[-Name] <String[]>] [-Exclude <String[]>] [-Scope <String[]>] [-Repository <String>]
+ [-IncludePrerelease] [-Outdated] [-NoMajor] [-IgnoreHold] [-Refresh] [-IncludeSystem] [-ThrottleLimit <Int32>]
+ [-ProgressAction <ActionPreference>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -23,6 +23,11 @@ Use
 
 Status values:
   UpdateAvailable  A newer version exists in the repository.
+UpdateType says whether
+                   it's a Major, Minor or Patch update.
+  Held             A newer version exists, but a hold (see Set-ManagedModuleHold), or
+                   -NoMajor, keeps the module from it.
+LatestVersion is that version.
   UpToDate         The newest installed version matches the repository.
   LocalNewer       The installed version is newer than the repository version.
   NotInRepository  The module was not found in the repository.
@@ -39,6 +44,13 @@ The GUIDs aren't checked for
 Only
                    checked for NuGet v2 feeds, such as the PowerShell Gallery.
   Error            The repository could not be queried.
+
+A module held at some versions (such as Set-ManagedModuleHold Az -Version 13.*) is
+compared with the newest version the hold allows: LatestVersion is that version, and
+NewestVersion the newest of all.
+
+Each result has the latest version's release notes (ReleaseNotes), when the repository
+has them.
 
 ## EXAMPLES
 
@@ -63,6 +75,20 @@ Get-ManagedModuleUpdate -Outdated | Update-ManagedModule -WhatIf
 
 Shows which updates would be installed, without installing anything.
 
+### EXAMPLE 4
+```
+Get-ManagedModuleUpdate -Outdated | Where-Object UpdateType -EQ Major
+```
+
+Lists the modules with a new major version, which may have breaking changes.
+
+### EXAMPLE 5
+```
+(Get-ManagedModuleUpdate Pester).ReleaseNotes
+```
+
+Shows the release notes of the latest version of Pester.
+
 ## PARAMETERS
 
 ### -Name
@@ -70,6 +96,7 @@ One or more module names.
 Wildcards are supported.
 Accepts pipeline input from
 Get-ManagedModule.
+A name (not a wildcard pattern) that isn't installed is an error.
 
 ```yaml
 Type: String[]
@@ -80,6 +107,22 @@ Required: False
 Position: 1
 Default value: *
 Accept pipeline input: True (ByPropertyName, ByValue)
+Accept wildcard characters: True
+```
+
+### -Exclude
+Leave out modules with these names.
+Wildcards are supported.
+
+```yaml
+Type: String[]
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
 Accept wildcard characters: True
 ```
 
@@ -132,6 +175,40 @@ Accept wildcard characters: False
 
 ### -Outdated
 Only return modules with an update available.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -NoMajor
+Leave out major version updates (such as 2.x to 3.0), which by convention are where
+breaking changes go: a module whose newest version is a new major version is compared
+with the newest version of the major version installed instead.
+If there's none newer
+than the installed version, its status is Held.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -IgnoreHold
+Leave out holds (see Set-ManagedModuleHold): compare every module with its newest version.
 
 ```yaml
 Type: SwitchParameter

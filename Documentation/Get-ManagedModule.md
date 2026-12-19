@@ -6,8 +6,8 @@ Lists the PowerShell modules installed on this machine, one row per module.
 ## SYNTAX
 
 ```
-Get-ManagedModule [[-Name] <String[]>] [-Scope <String[]>] [-IncludeSystem] [-MultipleVersions] [-AllVersions]
- [-IncludeSize] [-ProgressAction <ActionPreference>] [<CommonParameters>]
+Get-ManagedModule [[-Name] <String[]>] [-Exclude <String[]>] [-Scope <String[]>] [-IncludeSystem]
+ [-MultipleVersions] [-AllVersions] [-IncludeSize] [-ProgressAction <ActionPreference>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -86,6 +86,22 @@ Required: False
 Position: 1
 Default value: *
 Accept pipeline input: True (ByPropertyName, ByValue)
+Accept wildcard characters: True
+```
+
+### -Exclude
+Leave out modules with these names.
+Wildcards are supported.
+
+```yaml
+Type: String[]
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
 Accept wildcard characters: True
 ```
 

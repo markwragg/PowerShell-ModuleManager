@@ -13,8 +13,9 @@ Move-ManagedModule -ModuleBase <String[]> -Destination <String> [-Force] [-PassT
 
 ### ByName
 ```
-Move-ManagedModule [-Name] <String[]> [-Version <String[]>] [-Scope <String[]>] -Destination <String> [-Force]
- [-PassThru] [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Move-ManagedModule [-Name] <String[]> [-Exclude <String[]>] [-Version <String[]>] [-Scope <String[]>]
+ -Destination <String> [-Force] [-PassThru] [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm]
+ [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -100,6 +101,22 @@ Required: True
 Position: 1
 Default value: None
 Accept pipeline input: True (ByPropertyName)
+Accept wildcard characters: True
+```
+
+### -Exclude
+Leave out modules with these names.
+Wildcards are supported.
+
+```yaml
+Type: String[]
+Parameter Sets: ByName
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
 Accept wildcard characters: True
 ```
 

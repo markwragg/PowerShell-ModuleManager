@@ -13,14 +13,15 @@ Uninstall-ManagedModule -ModuleBase <String[]> [-Force] [-PassThru] [-ProgressAc
 
 ### OldVersions
 ```
-Uninstall-ManagedModule [[-Name] <String[]>] [-OldVersions] [-Keep <Int32>] [-Scope <String[]>] [-Force]
- [-PassThru] [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Uninstall-ManagedModule [[-Name] <String[]>] [-Exclude <String[]>] [-OldVersions] [-Keep <Int32>]
+ [-Scope <String[]>] [-Force] [-PassThru] [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm]
+ [<CommonParameters>]
 ```
 
 ### ByName
 ```
-Uninstall-ManagedModule [-Name] <String[]> [-Version <String[]>] [-Scope <String[]>] [-Force] [-PassThru]
- [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Uninstall-ManagedModule [-Name] <String[]> [-Exclude <String[]>] [-Version <String[]>] [-Scope <String[]>]
+ [-Force] [-PassThru] [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -142,6 +143,24 @@ Required: True
 Position: 1
 Default value: None
 Accept pipeline input: True (ByPropertyName, ByValue)
+Accept wildcard characters: True
+```
+
+### -Exclude
+Leave out modules with these names.
+Wildcards are supported.
+For example,
+Uninstall-ManagedModule -OldVersions -Exclude Az* cleans up everything but Az.
+
+```yaml
+Type: String[]
+Parameter Sets: OldVersions, ByName
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
 Accept wildcard characters: True
 ```
 

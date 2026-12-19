@@ -6,8 +6,8 @@ Shows where modules are installed on disk.
 ## SYNTAX
 
 ```
-Get-ManagedModuleLocation [[-Name] <String[]>] [-Scope <String[]>] [-Summary] [-IncludeSize] [-IncludeSystem]
- [-ProgressAction <ActionPreference>] [<CommonParameters>]
+Get-ManagedModuleLocation [[-Name] <String[]>] [-Exclude <String[]>] [-Scope <String[]>] [-Summary]
+ [-IncludeSize] [-IncludeSystem] [-ProgressAction <ActionPreference>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -56,6 +56,22 @@ Required: False
 Position: 1
 Default value: *
 Accept pipeline input: True (ByPropertyName, ByValue)
+Accept wildcard characters: True
+```
+
+### -Exclude
+Leave out modules with these names.
+Wildcards are supported.
+
+```yaml
+Type: String[]
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
 Accept wildcard characters: True
 ```
 

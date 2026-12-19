@@ -6,9 +6,9 @@ Installs the latest version of one or more modules.
 ## SYNTAX
 
 ```
-Update-ManagedModule [-Name] <String[]> [-Scope <String>] [-Repository <String>] [-IncludePrerelease]
- [-RemoveOldVersions] [-TrustRepository] [-PassThru] [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm]
- [<CommonParameters>]
+Update-ManagedModule [-Name] <String[]> [-Exclude <String[]>] [-Scope <String>] [-Repository <String>]
+ [-IncludePrerelease] [-NoMajor] [-IgnoreHold] [-RemoveOldVersions] [-TrustRepository] [-PassThru]
+ [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -63,12 +63,19 @@ Updates every module that has a newer version available, then removes the old ve
 
 ### EXAMPLE 3
 ```
+Update-ManagedModule * -NoMajor -Exclude Pester
+```
+
+Updates every module except Pester, staying on the major version each is on.
+
+### EXAMPLE 4
+```
 Update-ManagedModule * -WhatIf
 ```
 
 Shows what would be updated without installing anything.
 
-### EXAMPLE 4
+### EXAMPLE 5
 ```
 Get-ManagedModuleUpdate -Outdated | Update-ManagedModule -RemoveOldVersions -WhatIf
 ```
@@ -83,6 +90,8 @@ One or more module names.
 Wildcards are supported.
 Accepts pipeline input from
 Get-ManagedModule and Get-ManagedModuleUpdate.
+A name (not a wildcard pattern) that isn't
+installed is an error.
 
 ```yaml
 Type: String[]
@@ -93,6 +102,24 @@ Required: True
 Position: 1
 Default value: None
 Accept pipeline input: True (ByPropertyName, ByValue)
+Accept wildcard characters: True
+```
+
+### -Exclude
+Leave out modules with these names.
+Wildcards are supported.
+For example,
+Update-ManagedModule * -Exclude Az* updates everything but Az.
+
+```yaml
+Type: String[]
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
 Accept wildcard characters: True
 ```
 
@@ -128,6 +155,38 @@ Accept wildcard characters: False
 
 ### -IncludePrerelease
 Allow updating to a prerelease version.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -NoMajor
+Don't update to a new major version (such as 2.x to 3.0), which by convention is where
+breaking changes go: update to the newest version of the major version installed instead,
+if there's a newer one.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -IgnoreHold
+Update held modules too (see Set-ManagedModuleHold), to their newest version.
 
 ```yaml
 Type: SwitchParameter
