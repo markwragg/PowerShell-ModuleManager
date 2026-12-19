@@ -544,8 +544,11 @@ $script:MMStatusDisplay = @{
     Unknown         = @('-', 'Dim')
 }
 
+# The order of the Status sort, most urgent first. Each label shown has its own rank, so rows with
+# the same label sort together: an update sorts by its kind (see Get-MMStatusSortKey).
 $script:MMStatusSortOrder = @{
-    UpdateAvailable = 0; Error = 1; Unlisted = 2; VersionUnlisted = 2; LocalNewer = 3; Held = 4; UpToDate = 4; NotInRepository = 5; Checking = 6; Unknown = 7
+    MajorUpdate = 0; MinorUpdate = 1; PatchUpdate = 2; UpdateAvailable = 3; Error = 4; Unlisted = 5; VersionUnlisted = 6
+    LocalNewer = 7; Held = 8; UpToDate = 9; NotInRepository = 10; Checking = 11; Unknown = 12
 }
 
 # Terminal UI mouse input on Windows (see Enable-MMTuiMouse and Read-MMTuiInput). Compiled the first time

@@ -138,6 +138,24 @@ Describe 'Get-MMTuiFrame' {
         finally { Reset-FakeModules }
     }
 
+    It 'Sorts by status with rows of the same label together, updates by their kind' {
+        InModuleScope ModuleManager -Parameters @{ Options = $TuiOptions } {
+            $s = New-MMTuiState -Options $Options
+            $s.Group = $false
+            Update-MMTuiRows $s
+            # Named so that sorting by name alone would mix the labels up.
+            $status = @{ MMAlpha = 'UpToDate', $null; MMBeta = 'UpdateAvailable', 'Patch'; MMDependent = 'Held', $null; MMGamma = 'UpdateAvailable', 'Major' }
+            foreach ($r in $s.Rows) {
+                $r.Status = $status[$r.Name][0]
+                $r | Add-Member -NotePropertyName UpdateType -NotePropertyValue $status[$r.Name][1] -Force
+            }
+            $s.Sort = [array]::IndexOf($s.Sorts, 'Status')
+            Update-MMTuiVisible $s -Width 120
+
+            @($s.Visible.Name) | Should -Be @('MMGamma', 'MMBeta', 'MMDependent', 'MMAlpha')
+        }
+    }
+
     It 'Shows the share of modules on their latest version once the check is done, if it fits' {
         InModuleScope ModuleManager -Parameters @{ Options = $TuiOptions } {
             $s = New-MMTuiState -Options $Options

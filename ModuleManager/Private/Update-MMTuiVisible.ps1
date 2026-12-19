@@ -83,9 +83,9 @@ function Update-MMTuiVisible {
     # Sort the top level, and the members shown under each family; a family sorts by its most
     # urgent status (a member has no children, so it sorts by its own).
     $statusKey = {
-        $s = $script:MMStatusSortOrder[$_.Status]
+        $s = Get-MMStatusSortKey $_
         if ($grouped) {
-            foreach ($c in $_.Children) { $cs = $script:MMStatusSortOrder[$c.Status]; if ($cs -lt $s) { $s = $cs } }
+            foreach ($c in $_.Children) { $cs = Get-MMStatusSortKey $c; if ($cs -lt $s) { $s = $cs } }
         }
         $s
     }
