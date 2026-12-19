@@ -27,29 +27,42 @@ function Show-MMTuiReleaseNotes {
     $version = [string]$result.Version
     $installed = [string]$Row.Info.Version
 
-    if ($Row.Status -eq 'UpdateAvailable' -and $version -and $installed) {
+    # Runs $Script (given ModuleManager and $Arguments) in the background, after saying what it's
+    # fetching in the output pane (see Receive-MMTuiReleaseNotes for the rest of $Job).
+    $modulePath = $MyInvocation.MyCommand.Module.Path
+    $start = {
+        param([string]$Title, [string]$Fetching, [scriptblock]$Script, [hashtable]$Arguments, [hashtable]$Job)
         $State.Log.Clear()
-        $State.Log.Add(@{ Text = "Release notes: $($Row.Name) $installed -> $version"; Style = 'Cyan' })
-        $State.Log.Add(@{ Text = 'Fetching update release notes...'; Style = 'Dim' })
+        $State.Log.Add(@{ Text = $Title; Style = 'Cyan' })
+        $State.Log.Add(@{ Text = "$Fetching..."; Style = 'Dim' })
         $State.LogOpen = $true
         $State.LogScroll = [int]::MaxValue
-        Set-MMTuiMessage $State "Fetching update release notes for $($Row.Name)..."
-
+        Set-MMTuiMessage $State "$Fetching for $($Row.Name)..."
         $iss = [initialsessionstate]::CreateDefault2()
         if (Test-MMIsWindows) {
             try { $iss.ExecutionPolicy = [Microsoft.PowerShell.ExecutionPolicy]::Bypass } catch { Write-Debug $_ }
         }
         $ps = [powershell]::Create($iss)
         [void]$ps.AddScript({
-                param($ModulePath, $Arguments)
+                param($ModulePath, $Script, $Arguments)
                 $module = Import-Module $ModulePath -PassThru -DisableNameChecking
-                # Notes that are only a link to a change log on GitHub are replaced with the version's section of it.
-                & $module { param($Arguments) Resolve-MMChangelogNote -Note @(Get-MMUpdateReleaseNote @Arguments) } $Arguments
-            }).AddArgument($MyInvocation.MyCommand.Module.Path).AddArgument(@{
-                Name = [string]$result.Name; Repository = [string]$result.Repository; FromVersion = $installed; ToVersion = $version
-                Prerelease = [bool]($result.PSObject.Properties['Prerelease'] -and $result.Prerelease)
-            })
-        $State.Notes = @{ PowerShell = $ps; Handle = $ps.BeginInvoke(); Row = $Row; Installed = $installed; Version = $version }
+                & $module ([scriptblock]::Create($Script)) $Arguments
+            }).AddArgument($modulePath).AddArgument([string]$Script).AddArgument($Arguments)
+        $Job.PowerShell = $ps
+        $Job.Handle = $ps.BeginInvoke()
+        $Job.Row = $Row
+        $Job.Title = $Title
+        $State.Notes = $Job
+    }
+
+    if ($Row.Status -eq 'UpdateAvailable' -and $version -and $installed) {
+        # Notes that are only a link to a change log on GitHub are replaced with the version's section of it.
+        & $start "Release notes: $($Row.Name) $installed -> $version" 'Fetching update release notes' {
+            param($Arguments) Resolve-MMChangelogNote -Note @(Get-MMUpdateReleaseNote @Arguments)
+        } @{
+            Name = [string]$result.Name; Repository = [string]$result.Repository; FromVersion = $installed; ToVersion = $version
+            Prerelease = [bool]($result.PSObject.Properties['Prerelease'] -and $result.Prerelease)
+        } @{ Installed = $installed; Version = $version }
         return
     }
 
@@ -59,6 +72,15 @@ function Show-MMTuiReleaseNotes {
         $what = $Row.Name
         if ($version) { $what = "$what $version" }
         Set-MMTuiMessage $State "$what has no release notes in $($result.Repository)." 'Yellow'
+        return
+    }
+    # Only a link to a change log on GitHub: that version's section of it, read in the background.
+    if ($script:MMChangelogLink.IsMatch($notes.Trim())) {
+        $published = $null
+        if ($result.PSObject.Properties['PublishedDate'] -and $result.PublishedDate -is [datetime]) { $published = $result.PublishedDate }
+        & $start "Release notes: $($Row.Name) $version" 'Fetching release notes from the change log' {
+            param($Arguments) Resolve-MMChangelogNote -Note @([pscustomobject]$Arguments)
+        } @{ Version = $version; Published = $published; ReleaseNotes = $notes } @{ Single = $true; Version = $version }
         return
     }
     $State.Log.Clear()

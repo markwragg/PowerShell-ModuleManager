@@ -124,12 +124,16 @@ Describe 'Update release notes in the terminal UI' {
     BeforeAll {
         InModuleScope ModuleManager {
             # A finished fetch, as Show-MMTuiReleaseNotes starts one, that outputs $Output (or throws $Throw).
-            function script:Set-FakeNotesJob([hashtable]$State, [object[]]$Output, [string]$Throw) {
+            function script:Set-FakeNotesJob([hashtable]$State, [object[]]$Output, [string]$Throw, [switch]$Single) {
                 $ps = [powershell]::Create().AddScript({ param($Output, $Throw) if ($Throw) { throw $Throw }; $Output }).AddArgument($Output).AddArgument($Throw)
                 $handle = $ps.BeginInvoke()
                 while (-not $handle.IsCompleted) { Start-Sleep -Milliseconds 10 }
                 $row = [pscustomobject]@{ Name = 'MMThing'; Result = [pscustomobject]@{ ReleaseNotes = 'Only the latest' } }
-                $State.Notes = @{ PowerShell = $ps; Handle = $handle; Row = $row; Installed = '1.0.0'; Version = '1.4.0' }
+                $State.Notes = @{ PowerShell = $ps; Handle = $handle; Row = $row; Installed = '1.0.0'; Version = '1.4.0'; Title = 'Release notes: MMThing 1.0.0 -> 1.4.0' }
+                if ($Single) {
+                    $row.Result.ReleaseNotes = 'https://github.com/someone/MMThing/blob/main/CHANGELOG.md'
+                    $State.Notes.Single = $true; $State.Notes.Title = 'Release notes: MMThing 1.4.0'
+                }
                 $State.Log.Clear(); $State.Log.Add(@{ Text = 'Release notes: MMThing 1.0.0 -> 1.4.0'; Style = 'Cyan' })
                 $State.LogOpen = $true
             }
@@ -205,6 +209,42 @@ Describe 'Update release notes in the terminal UI' {
             Receive-MMTuiReleaseNotes $s | Should -BeFalse
             $s.Log.Text | Should -Be @('Updating')
             $s.Notes | Should -BeNullOrEmpty
+        }
+    }
+
+    It 'For the latest version''s notes, reads the change log they link to, in the background, and shows ordinary notes straight away' {
+        InModuleScope ModuleManager -Parameters @{ s = $State } {
+            $row = [pscustomobject]@{ Name = 'MMThing'; Status = 'UpToDate'; Info = [pscustomobject]@{ Version = '1.4.0' }
+                Result = [pscustomobject]@{ Name = 'MMThing'; Version = '1.4.0'; Repository = 'PSGallery'; ReleaseNotes = 'https://github.com/someone/MMThing/blob/main/CHANGELOG.md' } }
+            Show-MMTuiReleaseNotes $s $row
+            try {
+                $s.Notes | Should -Not -BeNullOrEmpty
+                $s.Notes.Single | Should -BeTrue
+                $s.Log.Text | Should -Be @('Release notes: MMThing 1.4.0', 'Fetching release notes from the change log...')
+                $s.Message | Should -Be 'Fetching release notes from the change log for MMThing...'
+            }
+            finally { Stop-MMTuiReleaseNotes $s }
+
+            $row.Result.ReleaseNotes = 'Fixed things. See https://github.com/someone/MMThing/blob/main/CHANGELOG.md'
+            Show-MMTuiReleaseNotes $s $row
+            $s.Notes | Should -BeNullOrEmpty
+            $s.Log[1].Text | Should -Be 'Fixed things. See https://github.com/someone/MMThing/blob/main/CHANGELOG.md'
+        }
+    }
+
+    It 'Shows the latest version''s section of the change log, or the link when it has none' {
+        InModuleScope ModuleManager -Parameters @{ s = $State } {
+            $found = [pscustomobject]@{ Version = '1.4.0'; Published = [datetime]'2025-06-01'; ReleaseNotes = '* Fixed `this`.'; Source = 'CHANGELOG.md' }
+            Set-FakeNotesJob $s @(, $found) -Single
+            Receive-MMTuiReleaseNotes $s | Should -BeTrue
+            @($s.Log | ForEach-Object { [string]$_.Text }) | Should -Be @('Release notes: MMThing 1.4.0', '1.4.0 (2025-06-01), from CHANGELOG.md', '* Fixed `this`.')
+            $s.Message | Should -BeLike 'Release notes for MMThing 1.4.0.*'
+
+            $link = [pscustomobject]@{ Version = '1.4.0'; Published = $null; ReleaseNotes = 'https://github.com/someone/MMThing/blob/main/CHANGELOG.md'; Source = $null }
+            Set-FakeNotesJob $s @(, $link) -Single
+            Receive-MMTuiReleaseNotes $s | Should -BeTrue
+            $s.Log[1].Text | Should -Be "Couldn't find 1.4.0's notes in the change log, so this is the link the repository has."
+            $s.Log[3].Text | Should -Be 'https://github.com/someone/MMThing/blob/main/CHANGELOG.md'
         }
     }
 }

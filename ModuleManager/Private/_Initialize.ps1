@@ -52,6 +52,8 @@ $script:MMAnsiColour = [regex]::new('\x1b\[(?:[0-9;]*;)?(3[0-7]|9[0-7])m')
 # Text from outside ModuleManager is written to the terminal without these (see ConvertTo-MMSafeText): any
 # control character (C0, DEL and C1), and whole CSI and OSC escape sequences, including C1 CSI (0x9B) and OSC (0x9D).
 $script:MMControlCharacter = [regex]::new('[\x00-\x1F\x7F-\x9F]')
+# Release notes that are only a link to a markdown file on GitHub, such as a CHANGELOG.md (see Resolve-MMChangelogNote).
+$script:MMChangelogLink = [regex]::new('^<?https://(?:github\.com/(?<owner>[\w.-]+)/(?<repo>[\w.-]+)/blob/|raw\.githubusercontent\.com/(?<owner>[\w.-]+)/(?<repo>[\w.-]+)/)(?<path>[^\s?#<>]+\.md)(?:[?#][^\s<>]*)?>?$', 'IgnoreCase')
 $script:MMEscapeSequence = [regex]::new('(?:\x1b\[|\x9b)[0-?]*[ -/]*[@-~]|(?:\x1b\]|\x9d)[^\x07\x1b\x9c]*(?:\x07|\x1b\\|\x9c)?')
 
 # The last warning about an unreadable settings file, so it's given once (see Read-MMSetting).

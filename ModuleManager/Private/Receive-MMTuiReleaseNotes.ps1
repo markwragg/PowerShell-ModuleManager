@@ -29,7 +29,31 @@ function Receive-MMTuiReleaseNotes {
 
     $row = $job.Row
     $State.Log.Clear()
-    $State.Log.Add(@{ Text = "Release notes: $($row.Name) $($job.Installed) -> $($job.Version)"; Style = 'Cyan' })
+    $State.Log.Add(@{ Text = $job.Title; Style = 'Cyan' })
+
+    if ($job['Single']) {
+        # One version's notes, which were only a link to its change log (see Show-MMTuiReleaseNotes).
+        $link = $null
+        if ($row.Result -and $row.Result.PSObject.Properties['ReleaseNotes']) { $link = [string]$row.Result.ReleaseNotes }
+        $found = $versions | Where-Object { $_.PSObject.Properties['Source'] -and $_.Source } | Select-Object -First 1
+        if ($found) {
+            $heading = [string]$found.Version
+            if ($found.Published -is [datetime]) { $heading = "$heading ($($found.Published.ToString('yyyy-MM-dd')))" }
+            $State.Log.Add(@{ Text = "$heading, from $($found.Source)"; Style = 'Bold' })
+            $State.Log.Add(@{ Text = ([string]$found.ReleaseNotes).Replace("`t", '    '); Style = $null; Markdown = $true })
+        }
+        else {
+            $why = ''
+            if ($failure) { $why = " ($failure)" }
+            $State.Log.Add(@{ Text = "Couldn't find $($job.Version)'s notes in the change log$why, so this is the link the repository has."; Style = 'Yellow' })
+            $State.Log.Add(@{ Text = ''; Style = $null })
+            $State.Log.Add(@{ Text = $link; Style = $null; Markdown = $true })
+        }
+        $State.LogScroll = [int]::MaxValue
+        if (-not $State.LogOpen) { Set-MMTuiMessage $State "The release notes for $($row.Name) $($job.Version) are ready: press L to show them." }
+        else { Set-MMTuiMessage $State "Release notes for $($row.Name) $($job.Version). [ and ] scroll, L hides them." }
+        return $true
+    }
 
     if ($failure -or -not $versions) {
         $why = 'the repository listed none of the versions in between'

@@ -17,7 +17,7 @@ function Resolve-MMChangelogNote {
     [OutputType([pscustomobject])]
     param([object[]]$Note)
 
-    $link = [regex]::new('^<?https://(?:github\.com/(?<owner>[\w.-]+)/(?<repo>[\w.-]+)/blob/|raw\.githubusercontent\.com/(?<owner>[\w.-]+)/(?<repo>[\w.-]+)/)(?<path>[^\s?#<>]+\.md)(?:[?#][^\s<>]*)?>?$', 'IgnoreCase')
+    $link = $script:MMChangelogLink
     $heading = [regex]::new('^(?<level>#{1,6})\s+(?<text>.*)$')
     $versionText = [regex]::new('(?<![\w.])v?(?<v>\d+(?:\.\d+){1,3}(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?)(?![\w.])')
     $files = @{}
