@@ -1,6 +1,6 @@
 # Change Log
 
-## !Deploy
+## [1.1.2] - 2026-12-19
 
 * [fix] Updating a module that PowerShellGet installed failed with an error that it is not digitally signed when the newest PowerShellGet on the computer is a PowerShellGet 3 beta, as its `Install-Module` refuses modules that aren't signed. PowerShellGet 3 installs with PSResourceGet, so `Update-ManagedModule` (and the terminal UI) now installs with PSResourceGet itself, without that check, as `Update-PSResource` does.
 
