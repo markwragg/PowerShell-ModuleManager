@@ -1,5 +1,10 @@
 # Change Log
 
+## !Deploy
+
+* [feature] The terminal UI's Status column says what kind of update is available, **Major update**, **Minor update** or **Patch update**, rather than **Update available**, with major updates (and their version in the Latest column) in bold magenta, as they're the kind most likely to break scripts. **Unlisted** and **Version unlisted**, which were magenta too, are now orange.
+* [fix] Sorting by status in modman puts major updates first, then minor, then patch, and keeps rows with the same status together: **Held** and **Up to date**, and **Unlisted** and **Version unlisted**, were mixed together.
+
 ## [1.1.0] - 2026-12-19
 
 * [feature] `Set-ManagedModuleHold` holds a module back from updates, altogether or within a version range, with an optional reason: `Set-ManagedModuleHold Pester -Version 5.* -Reason 'Our tests need Pester 5'` keeps Pester at the newest 5.x. Names can be wildcard patterns (`Az.*`). `Get-ManagedModuleUpdate` reports a module that a hold keeps from a newer version as `Held`, with the hold in its `Hold` and `HoldReason` properties and the newest version in `NewestVersion`, and `Update-ManagedModule` skips it (or updates it within its range); `-IgnoreHold` updates it anyway. The terminal UI shows it as **Held**, and says what the hold is in its details view. `Get-ManagedModuleHold` lists the holds and `Remove-ManagedModuleHold` lifts them. Holds are kept in `$HOME/.modulemanager/settings.json`.

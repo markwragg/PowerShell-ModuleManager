@@ -98,7 +98,13 @@ function Add-MMTuiListLines {
         $nameText = $row.Name
         if ($info.IsLoaded) { $nameText = "$nameText *" }
         $statusInfo = $script:MMStatusDisplay[$row.Status]
-        if ($row.Status -eq 'UpdateAvailable' -and $row.PSObject.Properties['UpdateType'] -and $row.UpdateType -eq 'Major') { $statusInfo = $script:MMStatusDisplay.MajorUpdate }
+        if ($row.Status -eq 'UpdateAvailable' -and $row.PSObject.Properties['UpdateType'] -and $row.UpdateType) {
+            $typeInfo = $script:MMStatusDisplay["$($row.UpdateType)Update"]
+            if ($typeInfo) { $statusInfo = $typeInfo }
+        }
+        # The Latest column is coloured like the row's own update (before a collapsed family's count replaces it).
+        $latestStyle = $null
+        if ($row.Status -eq 'UpdateAvailable') { $latestStyle = $statusInfo[1] }
         if ($State.Group) {
             $glyph = $script:MMGlyph
             if ($row.Indent) {
@@ -120,8 +126,6 @@ function Add-MMTuiListLines {
             }
             else { $nameText = "  $nameText" }
         }
-        $latestStyle = $null
-        if ($row.Status -eq 'UpdateAvailable') { $latestStyle = 'Yellow' }
         $nameStyle = $null
         if ($row.Selected) { $nameStyle = 'Bold' }
 

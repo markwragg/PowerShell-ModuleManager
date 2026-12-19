@@ -138,6 +138,24 @@ Describe 'Get-MMTuiFrame' {
         finally { Reset-FakeModules }
     }
 
+    It 'Sorts by status with rows of the same label together, updates by their kind' {
+        InModuleScope ModuleManager -Parameters @{ Options = $TuiOptions } {
+            $s = New-MMTuiState -Options $Options
+            $s.Group = $false
+            Update-MMTuiRows $s
+            # Named so that sorting by name alone would mix the labels up.
+            $status = @{ MMAlpha = 'UpToDate', $null; MMBeta = 'UpdateAvailable', 'Patch'; MMDependent = 'Held', $null; MMGamma = 'UpdateAvailable', 'Major' }
+            foreach ($r in $s.Rows) {
+                $r.Status = $status[$r.Name][0]
+                $r | Add-Member -NotePropertyName UpdateType -NotePropertyValue $status[$r.Name][1] -Force
+            }
+            $s.Sort = [array]::IndexOf($s.Sorts, 'Status')
+            Update-MMTuiVisible $s -Width 120
+
+            @($s.Visible.Name) | Should -Be @('MMGamma', 'MMBeta', 'MMDependent', 'MMAlpha')
+        }
+    }
+
     It 'Shows the share of modules on their latest version once the check is done, if it fits' {
         InModuleScope ModuleManager -Parameters @{ Options = $TuiOptions } {
             $s = New-MMTuiState -Options $Options
@@ -163,6 +181,32 @@ Describe 'Get-MMTuiFrame' {
             foreach ($r in $s.Rows) { $r.Status = 'UpToDate' }
             $s.Remote = @{ Name = 'Server01' }
             TitleBar 120 | Should -Match 'ModuleManager on Server01  4 modules  \|  0 updates  \|  100% latest  \|  view: '
+        }
+    }
+
+    It 'Says what kind of update is available, with major updates and their latest version in bold magenta' {
+        InModuleScope ModuleManager -Parameters @{ Options = $TuiOptions } {
+            $s = New-MMTuiState -Options $Options
+            Update-MMTuiRows $s; Update-MMTuiVisible $s
+            $type = @{ MMAlpha = 'Major'; MMBeta = 'Minor'; MMDependent = 'Patch'; MMGamma = $null }
+            foreach ($r in $s.Rows) {
+                $r.Status = 'UpdateAvailable'
+                $r.Latest = '9.8.7'
+                $r | Add-Member -NotePropertyName UpdateType -NotePropertyValue $type[$r.Name] -Force
+            }
+            $lines = @((Get-MMTuiFrame $s 120 15) -split "`r`n")
+            function Line([string]$Name) { $lines | Where-Object { ($_ -replace "$([char]27)\[[0-9;?]*[a-zA-Z]", '') -match " $Name\s" } }
+
+            (Line MMAlpha) | Should -Match ([regex]::Escape("$($script:MMStyle.BoldMagenta)Major update"))
+            (Line MMBeta) | Should -Match ([regex]::Escape("$($script:MMStyle.Yellow)Minor update"))
+            (Line MMDependent) | Should -Match ([regex]::Escape("$($script:MMStyle.Yellow)Patch update"))
+            # Not known (such as when the versions can't be compared): it just says there's an update.
+            (Line MMGamma) | Should -Match ([regex]::Escape("$($script:MMStyle.Yellow)Update available"))
+
+            # The latest version is coloured to match.
+            (Line MMAlpha) | Should -Match ([regex]::Escape("$($script:MMStyle.BoldMagenta)9.8.7"))
+            (Line MMBeta) | Should -Match ([regex]::Escape("$($script:MMStyle.Yellow)9.8.7"))
+            (Line MMGamma) | Should -Match ([regex]::Escape("$($script:MMStyle.Yellow)9.8.7"))
         }
     }
 

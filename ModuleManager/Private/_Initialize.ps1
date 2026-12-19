@@ -497,6 +497,9 @@ $script:MMStyle = @{
     Red       = "$([char]27)[91m"
     Cyan      = "$([char]27)[96m"
     Magenta   = "$([char]27)[95m"
+    # 256-colour orange, as there's no orange among the 16 basic colours (the title bar uses 256 colours too).
+    Orange    = "$([char]27)[38;5;208m"
+    BoldMagenta = "$([char]27)[1m$([char]27)[95m"
     Bold      = "$([char]27)[1m"
     Link      = "$([char]27)[4m$([char]27)[96m"
     WhatIf    = "$([char]27)[1m$([char]27)[43m$([char]27)[30m"
@@ -523,22 +526,29 @@ $script:MMSortGlyph = @{
 
 $script:MMStatusDisplay = @{
     UpdateAvailable = @('Update available', 'Yellow')
-    # A major version update (see Get-MMUpdateType): shown instead of Update available.
-    MajorUpdate     = @('Major update', 'Yellow')
+    # The kind of update (see Get-MMUpdateType), shown instead of Update available when it is known.
+    # A major update is the kind most likely to break scripts, so it stands out.
+    MajorUpdate     = @('Major update', 'BoldMagenta')
+    MinorUpdate     = @('Minor update', 'Yellow')
+    PatchUpdate     = @('Patch update', 'Yellow')
     # Newer versions are out, but a hold keeps the module from them (see Set-ManagedModuleHold).
     Held            = @('Held', 'Dim')
     UpToDate        = @('Up to date', 'Green')
     LocalNewer      = @('Newer than repo', 'Cyan')
     NotInRepository = @('Not in repo', 'Dim')
-    Unlisted        = @('Unlisted', 'Magenta')
-    VersionUnlisted = @('Version unlisted', 'Magenta')
+    # Withdrawn by its publisher: a warning, so neither the grey of things to ignore nor the red of errors.
+    Unlisted        = @('Unlisted', 'Orange')
+    VersionUnlisted = @('Version unlisted', 'Orange')
     Error          = @('Lookup failed', 'Red')
     Checking        = @('Checking...', 'Dim')
     Unknown         = @('-', 'Dim')
 }
 
+# The order of the Status sort, most urgent first. Each label shown has its own rank, so rows with
+# the same label sort together: an update sorts by its kind (see Get-MMStatusSortKey).
 $script:MMStatusSortOrder = @{
-    UpdateAvailable = 0; Error = 1; Unlisted = 2; VersionUnlisted = 2; LocalNewer = 3; Held = 4; UpToDate = 4; NotInRepository = 5; Checking = 6; Unknown = 7
+    MajorUpdate = 0; MinorUpdate = 1; PatchUpdate = 2; UpdateAvailable = 3; Error = 4; Unlisted = 5; VersionUnlisted = 6
+    LocalNewer = 7; Held = 8; UpToDate = 9; NotInRepository = 10; Checking = 11; Unknown = 12
 }
 
 # Terminal UI mouse input on Windows (see Enable-MMTuiMouse and Read-MMTuiInput). Compiled the first time
