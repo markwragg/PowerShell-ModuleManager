@@ -1,5 +1,10 @@
 # Change Log
 
+## !Deploy
+
+* [feature] `Get-ManagedModuleReleaseNote` gets the release notes of every version an update brings, from the one after the installed version to the latest, newest first, as the terminal UI's N key shows them: one object per version, with its `Version`, `Published` date and `ReleaseNotes`. When a version's notes are only a link to a change log on GitHub, that version's section of the change log is read instead, and `Source` says which file it's from (`-NoChangelog` keeps the links). A module with no update gets the latest version's notes. Pipe `Get-ManagedModuleUpdate -Outdated` to it to read the notes of every update available, or give `-FromVersion` and `-ToVersion` (with `-Repository`, for a module that isn't installed) for other versions. They're shown like a change log, each version under a heading with its date, and its notes indented and wrapped, with terminal escape sequences removed; `Format-Table` shows one row per version, with the first line of its notes.
+* [fix] In the terminal UI, pressing N for an update that brings a version published with no release notes (such as PSParquet 0.2.16) said it couldn't fetch the release notes of every version in the update ("You cannot call a method on a null-valued expression"), and showed only the latest version's: reading the versions failed on the one with no notes. Each version is now listed, with no notes for those that have none.
+
 ## [1.1.2] - 2026-12-19
 
 * [fix] Updating a module that PowerShellGet installed failed with an error that it is not digitally signed when the newest PowerShellGet on the computer is a PowerShellGet 3 beta, as its `Install-Module` refuses modules that aren't signed. PowerShellGet 3 installs with PSResourceGet, so `Update-ManagedModule` (and the terminal UI) now installs with PSResourceGet itself, without that check, as `Update-PSResource` does.

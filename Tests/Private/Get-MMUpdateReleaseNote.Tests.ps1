@@ -29,7 +29,10 @@ Describe 'Get-MMUpdateReleaseNote' {
             }
             $notes = @(Get-MMUpdateReleaseNote -Name 'MMThing' -Repository 'PSGallery' -FromVersion '1.0.0' -ToVersion '1.3.0')
             $notes.Version | Should -Be @('1.3.0', '1.1.0')
-            $notes[0].ReleaseNotes | Should -BeNullOrEmpty
+            # A real $null (not AutomationNull, which Select-Object turns into an empty object), so
+            # Resolve-MMChangelogNote can read it.
+            $null -eq $notes[0].ReleaseNotes | Should -BeTrue
+            { Resolve-MMChangelogNote -Note $notes -ErrorAction Stop } | Should -Not -Throw
             $notes[1].ReleaseNotes | Should -Be 'Added `Thing`.'
             $notes[1].Published | Should -Be ([datetime]'2025-02-01')
             Should -Invoke Invoke-RestMethod -Times 1 -Exactly -ParameterFilter { [uri]::UnescapeDataString($Uri) -like "https://feed.invalid/api/v2/FindPackagesById()?id='MMThing'&`$select=Version,Published,ReleaseNotes*" }

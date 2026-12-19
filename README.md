@@ -106,6 +106,7 @@ Az.Accounts                          5.4.0            5.5.5            UpdateAva
 | --- | --- |
 | `Get-ManagedModule` | One row per installed module: newest version, number of versions, scope, repository, path. `-AllVersions` lists each version; `-MultipleVersions` shows only modules with more than one version. `-IncludeSize` adds each module's size on disk and how much removing its old versions would free (`ReclaimableMB`). |
 | `Get-ManagedModuleUpdate` | Compares the newest installed version with the latest in the module's repository. Status is `UpdateAvailable`, `UpToDate`, `LocalNewer`, `NotInRepository` (including when the repository's module of that name has a different GUID, so it's someone else's module), `Unlisted` (withdrawn by its publisher, usually because it's deprecated), `VersionUnlisted` (the newest installed version was withdrawn and there's no newer one; checked for NuGet v2 feeds such as the PowerShell Gallery), `Held` (a newer version exists, but a hold or `-NoMajor` keeps the module from it) or `Error`. `UpdateType` says whether an update is `Major`, `Minor` or `Patch`, and `ReleaseNotes` has the latest version's release notes. `-NoMajor` looks for the newest version of the major version installed instead. |
+| `Get-ManagedModuleReleaseNote` | The release notes of every version an update brings, from the one after the installed version to the latest, newest first, one object per version. When a version's notes are only a link to a change log on GitHub, that version's section of the change log is read instead. With no update, the latest version's notes. Takes pipeline input from `Get-ManagedModuleUpdate`, and `-FromVersion`/`-ToVersion` for other versions. |
 | `Get-ManagedModuleLocation` | Where every version is installed. `-Summary` gives counts per `PSModulePath` entry; `-IncludeSize` adds disk usage. |
 | `Update-ManagedModule` | Installs the latest version into the same scope as the existing one, showing a progress bar. `-RemoveOldVersions` removes the old versions afterwards. `-NoMajor` updates only within the major version installed (Az 13.x to the newest 13.x, not 14.0), and held modules are skipped unless you use `-IgnoreHold`. Supports `-WhatIf`. |
 | `Uninstall-ManagedModule` | Removes modules or specific versions (`-Version 4.*`). With `-OldVersions`, keeps the newest `-Keep` versions of each module and removes the rest. Shows each version's size, and ends by saying how much disk space it freed (or would free, with `-WhatIf`). Supports `-WhatIf` and `-Confirm`. |
@@ -125,6 +126,9 @@ A name that isn't installed (rather than a wildcard pattern that matches nothing
 
 ```powershell
 Get-ManagedModuleUpdate -Outdated | Update-ManagedModule -RemoveOldVersions -WhatIf
+```
+```powershell
+Get-ManagedModuleUpdate -Outdated | Get-ManagedModuleReleaseNote
 ```
 ```powershell
 Get-ManagedModule -MultipleVersions | Sort-Object VersionCount -Descending

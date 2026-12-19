@@ -33,7 +33,9 @@ function Get-MMUpdateReleaseNote {
         param($Value)
         if ($Value -is [System.Xml.XmlElement]) { $Value = $Value.InnerText }
         if ($null -ne $Value) { $Value = ([string]$Value).Trim() }
-        if ($Value) { $Value }
+        # $null rather than no output: no output stored in a hashtable stays AutomationNull, which
+        # Select-Object turns into an empty object that [string] makes $null, not ''.
+        if ($Value) { $Value } else { $null }
     }
     $api = Get-MMRepositoryApi -Name $Repository
     if ($api) {
