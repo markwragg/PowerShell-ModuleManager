@@ -13,6 +13,8 @@ function New-MMTuiState {
         Visible      = @()
         Gallery      = @{}
         Job          = $null
+        # Shown when the repository check is done, if there is one (see Start-MMTuiLookup).
+        LookupMessage = ''
         Mode         = 'list'
         Cursor       = 0
         Top          = 0

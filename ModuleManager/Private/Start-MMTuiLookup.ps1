@@ -2,10 +2,14 @@ function Start-MMTuiLookup {
     <#
     .SYNOPSIS
         Starts the background repository check for the terminal UI's modules.
+
+    .DESCRIPTION
+        -Message is shown when it's done, instead of how many updates there are.
     #>
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Changes only the in-memory state of the terminal UI or an in-memory object, not system state.')]
-    param([hashtable]$State, [switch]$Refresh)
+    param([hashtable]$State, [switch]$Refresh, [string]$Message)
     Stop-MMTuiLookup $State
+    $State.LookupMessage = $Message
     $o = $State.Options
     if ($Refresh) { $State.Gallery = @{} }
 

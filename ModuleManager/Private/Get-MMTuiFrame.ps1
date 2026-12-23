@@ -141,7 +141,8 @@ function Get-MMTuiFrame {
         # X acts on the versions selected (of any module), if there are some.
         $uninstall = 'uninstall'; $move = 'move scope'
         if ($State.DSelected.Count) { $uninstall = 'uninstall selected'; $move = 'move selected' }
-        $keys = @('Up/Dn', 'move', 'Space', 'select', 'X', $uninstall, 'M', $move, 'O', 'remove old', 'U', 'update')
+        $hold = if (Test-MMTuiHeld $State.Detail) { 'release hold' } else { 'hold' }
+        $keys = @('Up/Dn', 'move', 'Space', 'select', 'X', $uninstall, 'M', $move, 'O', 'remove old', 'U', 'update', 'H', $hold)
         # P opens the project page (or the gallery page), when the module has one.
         $links = Get-MMTuiDetailLink $State
         if ($links.Project) { $keys += 'P', 'project page' } elseif ($links.Gallery) { $keys += 'P', 'gallery page' }
@@ -156,10 +157,15 @@ function Get-MMTuiFrame {
         if ($selCount) { $update = 'update selected'; $removeOld = 'remove old from selected' }
         if ($selCount -or $State.DSelected.Count) { $uninstall = 'uninstall selected'; $move = 'move selected' }
         $selectAll = if ($State.Views[$State.View] -eq 'Multiple versions') { 'select old' } else { 'select updates' }
+        # H releases the module under the cursor if it's held (or the selected ones, if they all are).
+        $hold = 'hold'
+        $holdRows = @()
+        if ($selCount) { $holdRows = @($State.Rows | Where-Object Selected) } elseif ($State.Visible.Count) { $holdRows = @($State.Visible[$State.Cursor]) }
+        if ($holdRows -and -not @($holdRows | Where-Object { -not (Test-MMTuiHeld $_) })) { $hold = 'release hold' }
         # G says what pressing it does.
         $group = if ($State.Group) { 'ungroup' } else { 'group' }
         $keys = @('Up/Dn', 'move', 'Space', 'select', 'A', $selectAll, 'Enter', 'details', 'U', $update, 'X', $uninstall,
-            'M', $move, 'O', $removeOld, 'L', 'output', '/', 'filter', 'V', 'view', 'S', 'sort', 'C', 'scope', 'G', $group, 'R', 'refresh', 'Q', 'quit')
+            'M', $move, 'O', $removeOld, 'H', $hold, 'L', 'output', '/', 'filter', 'V', 'view', 'S', 'sort', 'C', 'scope', 'G', $group, 'R', 'refresh', 'Q', 'quit')
     }
     $help = @()
     $x = 0

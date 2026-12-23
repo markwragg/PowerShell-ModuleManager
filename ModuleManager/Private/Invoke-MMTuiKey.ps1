@@ -179,6 +179,7 @@ function Invoke-MMTuiKey {
             Set-MMTuiMessage $State 'Rescanned modules; checking repositories...'
         }
         'u' { Request-MMTuiUpdate $State (Get-MMTuiTarget $State) }
+        'h' { Request-MMTuiHold $State (Get-MMTuiTarget $State) }
         'x' { Request-MMTuiUninstall $State }
         'm' { Request-MMTuiMove $State }
         'o' { Request-MMTuiRemoveOld $State (Get-MMTuiTarget $State) }
