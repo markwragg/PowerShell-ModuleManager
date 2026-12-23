@@ -40,6 +40,8 @@ function Start-MMTuiElevatedAction {
             })
         Gallery      = $script:MMGalleryCache.Clone()
         PSModulePath = $env:PSModulePath
+        # Which holds and record of updates to change, as this session's variable isn't passed on.
+        SettingsPath = Get-MMSettingsPath
         UserSid      = $identity.Sid
         UserName     = $identity.Name
     }

@@ -20,7 +20,7 @@ Describe "ModuleManager Module Tests PS$PSVersion" {
             'Export-ManagedModule', 'Get-ManagedModule', 'Get-ManagedModuleHold', 'Get-ManagedModuleLocation', 'Get-ManagedModuleReleaseNote',
             'Get-ManagedModuleUpdate',
             'modman', 'Move-ManagedModule', 'Remove-ManagedModuleHold', 'Restore-ManagedModule', 'Set-ManagedModuleHold',
-            'Show-ModuleManager', 'Test-ManagedModule', 'Uninstall-ManagedModule', 'Update-ManagedModule'
+            'Show-ModuleManager', 'Test-ManagedModule', 'Undo-ManagedModuleUpdate', 'Uninstall-ManagedModule', 'Update-ManagedModule'
         )
     }
 

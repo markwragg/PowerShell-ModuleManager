@@ -28,6 +28,9 @@ function Show-ModuleManager {
                                          scope: CurrentUser or AllUsers
           H                              Hold selected modules (or the current one) back from
                                          updates, or release them if they're all held
+          Z                              Undo the last update of selected modules (or the current
+                                         one), going back to the version before it. Answer h to
+                                         also hold them there
           L                            Show or hide the output pane
           [ and ]                        Scroll the output pane back and forward
           /                              Filter by name or description. Start the filter with n:
@@ -51,6 +54,7 @@ function Show-ModuleManager {
           O                              Remove all but the newest version
           U                              Update this module (o also removes its old versions)
           H                              Hold this module back from updates, or release it
+          Z                              Undo this module's last update
           P                             Open the module's project page (or its PowerShell
                                          Gallery page) in the browser
           Esc, Left or Backspace         Back to the list
@@ -92,6 +96,11 @@ function Show-ModuleManager {
         module held by a pattern, such as Az.*, is released by removing that hold, for every module
         it covers; the confirmation says how many.
 
+        Undoing an update does what Undo-ManagedModuleUpdate does: the version before it is installed
+        again if it isn't here any more, then the newer one is removed. The confirmation says which
+        version each module goes back to. Modules that can't go back are skipped, such as when another
+        installed module needs the newer version.
+
         Modules marked with * are loaded in the current session. When you uninstall or remove old
         versions and some of them are loaded, the confirmation offers y (leave the loaded versions
         installed) or f (unload them from the session first, so they're removed too). Modules that
@@ -99,12 +108,12 @@ function Show-ModuleManager {
         so they're skipped with the reason; remove them from a new session.
 
         On Windows, actions that need administrator rights (moving modules, and updating,
-        uninstalling or removing old versions of modules installed for all users) run as
+        undoing updates of, uninstalling or removing old versions of modules installed for all users) run as
         administrator when this session isn't: the confirmation says so, Windows asks for
         permission, and the action runs in a hidden elevated PowerShell process while the UI stays
         as it is. Choosing No at the Windows prompt changes nothing.
 
-        With -WhatIf, nothing is changed: WHATIF shows in the title bar, and updates, uninstalls,
+        With -WhatIf, nothing is changed: WHATIF shows in the title bar, and updates, undoing them, uninstalls,
         moves and removing old versions run as usual but only say, in the output pane, what they
         would change (holds say so on the status line). Confirmations still ask first, and nothing runs as administrator.
 

@@ -36,6 +36,8 @@ function Update-ManagedModule {
             (including dependencies), and keeps any old version another installed module still
             depends on.
 
+        What each update replaced is recorded, so Undo-ManagedModuleUpdate can go back to it.
+
     .PARAMETER Name
         One or more module names. Wildcards are supported. Accepts pipeline input from
         Get-ManagedModule and Get-ManagedModuleUpdate. A name (not a wildcard pattern) that isn't
@@ -287,6 +289,12 @@ function Update-ManagedModule {
                     continue
                 }
                 $updated[$u.Name] = [pscustomobject]@{ Name = $u.Name; Version = $latest; DependencyOf = $null }
+                # What was replaced, for Undo-ManagedModuleUpdate.
+                $replaced = [System.Collections.Generic.List[object]]::new()
+                $from = $u.Installations[0]
+                $repository = $from.Repository
+                if (-not $repository) { $repository = $u.Repository }
+                $replaced.Add(@{ Name = $u.Name; From = $u.InstalledVersion; To = $latest; Repository = $repository; InstalledBy = $installedBy })
                 Write-Verbose "Updated $target"
 
                 # Anything else whose newest version changed was installed as a dependency of this module.
@@ -300,7 +308,15 @@ function Update-ManagedModule {
                     $updated[$new.Name] = [pscustomobject]@{ Name = $new.Name; Version = [string]$new.Version; DependencyOf = $u.Name }
                     $installed.Add($new.Name)
                     Write-Verbose "Installed $($new.Name) $($new.Version) as a dependency of $($u.Name)."
+                    if (-not $versions.ContainsKey($key)) { continue }
+                    # Folder names don't have prerelease labels, so read the two versions.
+                    $was = $null; $now = $null
+                    foreach ($i in @(Get-MMInstalledVersion -Name $new.Name)) {
+                        if ($i.ModuleVersion -eq $versions[$key].Version) { $was = $i } elseif ($i.ModuleVersion -eq $new.Version) { $now = $i }
+                    }
+                    if ($was -and $now) { $replaced.Add(@{ Name = $new.Name; From = $was.Version; To = $now.Version; Repository = $was.Repository; InstalledBy = $was.InstalledBy }) }
                 }
+                Update-MMUpdateHistory -Add $replaced.ToArray()
                 $versions = $after
                 if ($stream) { & $emit $installed.ToArray() }
 

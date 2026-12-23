@@ -68,6 +68,8 @@ $script:MMEscapeSequence = [regex]::new('(?:\x1b\[|\x9b)[0-?]*[ -/]*[@-~]|(?:\x1
 
 # The last warning about an unreadable settings file, so it's given once (see Read-MMSetting).
 $script:MMSettingsWarning = $null
+# The same for the record of updates (see Update-MMUpdateHistory).
+$script:MMHistoryWarning = $null
 
 # Parsed version ranges (see ConvertFrom-MMVersionRange).
 $script:MMRangeCache = @{}
@@ -701,14 +703,14 @@ namespace ModuleManager
 # names, as those are in its file and mostly not installed.
 $script:MMCompletion = @(
     @{ Kind = 'Name'; Parameter = 'Name', 'Exclude'; Command = 'Get-ManagedModule', 'Get-ManagedModuleUpdate', 'Get-ManagedModuleLocation', 'Get-ManagedModuleReleaseNote',
-        'Update-ManagedModule', 'Uninstall-ManagedModule', 'Move-ManagedModule', 'Test-ManagedModule', 'Export-ManagedModule', 'Show-ModuleManager'
+        'Update-ManagedModule', 'Undo-ManagedModuleUpdate', 'Uninstall-ManagedModule', 'Move-ManagedModule', 'Test-ManagedModule', 'Export-ManagedModule', 'Show-ModuleManager'
     }
     @{ Kind = 'Name'; Parameter = 'Name'; Command = 'Set-ManagedModuleHold' }
     @{ Kind = 'Hold'; Parameter = 'Name'; Command = 'Get-ManagedModuleHold', 'Remove-ManagedModuleHold' }
-    @{ Kind = 'Version'; Parameter = 'Version'; Command = 'Uninstall-ManagedModule', 'Move-ManagedModule' }
+    @{ Kind = 'Version'; Parameter = 'Version'; Command = 'Uninstall-ManagedModule', 'Move-ManagedModule', 'Undo-ManagedModuleUpdate' }
     @{ Kind = 'Version'; Parameter = 'FromVersion'; Command = 'Get-ManagedModuleReleaseNote' }
     @{ Kind = 'HoldVersion'; Parameter = 'Version'; Command = 'Set-ManagedModuleHold' }
-    @{ Kind = 'Repository'; Parameter = 'Repository'; Command = 'Get-ManagedModuleUpdate', 'Get-ManagedModuleReleaseNote', 'Update-ManagedModule', 'Restore-ManagedModule', 'Show-ModuleManager' }
+    @{ Kind = 'Repository'; Parameter = 'Repository'; Command = 'Get-ManagedModuleUpdate', 'Get-ManagedModuleReleaseNote', 'Update-ManagedModule', 'Undo-ManagedModuleUpdate', 'Restore-ManagedModule', 'Show-ModuleManager' }
 )
 # One script block for each kind, as PowerShell runs them with fixed arguments: the command, parameter,
 # word typed, command's syntax tree and the arguments typed so far.

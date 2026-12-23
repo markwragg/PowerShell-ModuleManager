@@ -146,7 +146,7 @@ function Get-MMTuiFrame {
         $uninstall = 'uninstall'; $move = 'move scope'
         if ($State.DSelected.Count) { $uninstall = 'uninstall selected'; $move = 'move selected' }
         $hold = if (Test-MMTuiHeld $State.Detail) { 'release hold' } else { 'hold' }
-        $keys = @('Up/Dn', 'move', 'Space', 'select', 'X', $uninstall, 'M', $move, 'O', 'remove old', 'U', 'update', 'H', $hold)
+        $keys = @('Up/Dn', 'move', 'Space', 'select', 'X', $uninstall, 'M', $move, 'O', 'remove old', 'U', 'update', 'H', $hold, 'Z', 'undo update')
         # P opens the project page (or the gallery page), when the module has one.
         $links = Get-MMTuiDetailLink $State
         if ($links.Project) { $keys += 'P', 'project page' } elseif ($links.Gallery) { $keys += 'P', 'gallery page' }
@@ -154,7 +154,7 @@ function Get-MMTuiFrame {
         $result = $State.Detail.Result
         if ($result -and $result.PSObject.Properties['ReleaseNotes'] -and $result.ReleaseNotes) { $keys += 'N', 'release notes' }
         $keys += 'L', 'output', '?', 'help', 'Esc', 'back'
-        $spare = 'Up/Dn', 'L', 'P', 'N', 'H', 'M', 'O', 'Space', 'X', 'U'
+        $spare = 'Up/Dn', 'Z', 'L', 'P', 'N', 'H', 'M', 'O', 'Space', 'X', 'U'
     }
     else {
         # U and O act on the selected modules, and X on selected modules and versions, if there are some.
@@ -170,8 +170,8 @@ function Get-MMTuiFrame {
         # G says what pressing it does.
         $group = if ($State.Group) { 'ungroup' } else { 'group' }
         $keys = @('Up/Dn', 'move', 'Space', 'select', 'A', $selectAll, 'Enter', 'details', 'U', $update, 'X', $uninstall,
-            'M', $move, 'O', $removeOld, 'H', $hold, 'L', 'output', '/', 'filter', 'V', 'view', 'S', 'sort', 'C', 'scope', 'G', $group, 'R', 'refresh', '?', 'help', 'Q', 'quit')
-        $spare = 'Up/Dn', 'L', 'G', 'C', 'S', 'R', 'H', 'M', 'O', 'V', 'A', 'X', '/', 'Space', 'Enter', 'U'
+            'M', $move, 'O', $removeOld, 'H', $hold, 'Z', 'undo update', 'L', 'output', '/', 'filter', 'V', 'view', 'S', 'sort', 'C', 'scope', 'G', $group, 'R', 'refresh', '?', 'help', 'Q', 'quit')
+        $spare = 'Up/Dn', 'Z', 'L', 'G', 'C', 'S', 'R', 'H', 'M', 'O', 'V', 'A', 'X', '/', 'Space', 'Enter', 'U'
     }
     # Each takes a space before it, one after the key and one after what it does.
     $length = 0

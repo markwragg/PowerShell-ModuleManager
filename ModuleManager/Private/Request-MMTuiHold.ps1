@@ -18,7 +18,7 @@ function Request-MMTuiHold {
     if (-not $rows) { return }
 
     # Read again rather than taken from the repository check, as they can be changed elsewhere.
-    try { $holds = @(Invoke-MMTuiHoldCommand $State { (Read-MMSetting -ForUpdate).Holds }) }
+    try { $holds = @(Invoke-MMTuiCommand $State { (Read-MMSetting -ForUpdate).Holds }) }
     catch { Set-MMTuiMessage $State "Can't change holds: $($_.Exception.Message)" 'Red'; return }
 
     $free = @($rows | Where-Object { -not (Get-MMHold -Name $_.Name -Holds $holds) })
@@ -45,7 +45,7 @@ function Request-MMTuiHold {
             if ($State.Options['WhatIf']) { Set-MMTuiMessage $State "What if: hold $what." 'Yellow'; return }
             try {
                 foreach ($g in $groups) {
-                    Invoke-MMTuiHoldCommand $State -ArgumentList @(@($g.Group | ForEach-Object { $_.Name }), $g.Name) -ScriptBlock {
+                    Invoke-MMTuiCommand $State -ArgumentList @(@($g.Group | ForEach-Object { $_.Name }), $g.Name) -ScriptBlock {
                         param([string[]]$Name, [string]$Version)
                         Set-ManagedModuleHold -Name $Name -Version $Version -Confirm:$false -ErrorAction Stop
                     }
@@ -85,7 +85,7 @@ function Request-MMTuiHold {
         if ($Data.Release.Count -eq 1) { $what = "the hold on $($Data.Release[0])" }
         if ($State.Options['WhatIf']) { Set-MMTuiMessage $State "What if: release $what." 'Yellow'; return }
         try {
-            Invoke-MMTuiHoldCommand $State -ArgumentList @(, $Data.Release) -ScriptBlock {
+            Invoke-MMTuiCommand $State -ArgumentList @(, $Data.Release) -ScriptBlock {
                 param([string[]]$Name)
                 # Escaped, so releasing Az.* leaves a hold on Az.Accounts alone.
                 Remove-ManagedModuleHold -Name @($Name | ForEach-Object { [WildcardPattern]::Escape($_) }) -Confirm:$false -ErrorAction Stop

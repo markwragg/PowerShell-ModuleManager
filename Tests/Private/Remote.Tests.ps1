@@ -195,6 +195,16 @@ Describe 'Managing modules on a remote computer' {
         Test-Path $env:MODULEMANAGER_SETTINGS_PATH | Should -BeFalse
     }
 
+    It 'Works out on the remote computer which updates can be undone' {
+        $s = New-RemoteState
+        InModuleScope ModuleManager -Parameters @{ S = $s } {
+            Mock Get-MMUndoPlan { throw 'not here' }
+            foreach ($r in $S.Rows) { $r.Selected = $r.Name -in 'MMAlpha', 'MMGamma' }
+            Request-MMTuiUndo $S (Get-MMTuiTarget $S)
+            $S.Confirm.Prompt | Should -Be "Undo the update of 1 module(s): MMAlpha 2.0.0-beta1 -> 1.1.0 ? h also holds back from updates. Skips 1 that can't be undone."
+        }
+    }
+
     It "Doesn't offer to unload a version that's loaded remotely" {
         $s = New-RemoteState
         InModuleScope ModuleManager -Parameters @{ S = $s } {
