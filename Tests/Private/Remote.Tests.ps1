@@ -35,7 +35,6 @@ BeforeAll {
                     param([string[]]$Name)
                     @($Name | Where-Object { $_ -in $script:MMTestUntrusted } | Sort-Object -Unique)
                 }
-                $script:MMRepositories = @('PSGallery')
                 $script:MMGalleryCache = @{}
                 $now = [datetime]::UtcNow
                 foreach ($f in @(@('MMAlpha', $true, 'Found', '2.0.0'), @('MMBeta', $false, 'NotFound', $null), @('MMDependent', $false, 'Found', '1.0.0'), @('MMGamma', $false, 'Found', '2.5.0'))) {

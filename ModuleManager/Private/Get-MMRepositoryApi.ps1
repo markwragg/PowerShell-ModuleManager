@@ -7,7 +7,8 @@ function Get-MMRepositoryApi {
         Lookups query a NuGet v2 feed (such as the PowerShell Gallery) over HTTP, as that's many
         times faster than the package managers' own commands. Returns $null for anything else (NuGet v3
         feeds, file shares, repositories that need credentials, or ones that can't be listed), which
-        are looked up with the package manager instead. Cached per repository after the first call.
+        are looked up with the package manager instead. Cached per repository until
+        the repositories are next listed (see Get-MMRegisteredRepository).
     #>
     param([Parameter(Mandatory)][string]$Name)
 
