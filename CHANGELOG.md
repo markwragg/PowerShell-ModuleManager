@@ -1,5 +1,9 @@
 # Change Log
 
+## !Deploy
+
+* [feature] In the terminal UI, H holds the selected modules back from updates, altogether or within their major version, or releases them if they're held. An up-to-date module that's held now shows as "Up to date, held".
+
 ## [1.2.2] - 2026-12-23
 
 * [fix] Repositories registered, changed or removed during a session are now noticed, without reloading the module.
