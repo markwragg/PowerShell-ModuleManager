@@ -4,22 +4,32 @@
 
 Set-StrictMode -Version 2.0
 
-# Version sorting: matches runs of digits in prerelease labels so they can be zero-padded.
-$script:MMDigitRun = [regex]::new('\d+')
-$script:MMDigitPad = [System.Text.RegularExpressions.MatchEvaluator] { param($m) $m.Value.PadLeft(10, '0') }
-
 # Module scanning
 $script:MMIsWindows = ($PSVersionTable.PSEdition -eq 'Desktop') -or ((Test-Path -Path 'variable:IsWindows') -and $IsWindows)
 
 # Patterns applied only to small windows of manifest text (see Find-MMManifestKey).
+$script:MMPattern = @{
+    Text    = '(?:''(?:[^'']|'''')*''|"(?:[^"]|"")*")'
+    Comment = '(?:<#[\s\S]*?#>|#[^\n]*)'
+}
+# Strings and comments can contain brackets and quotes, so they're matched whole. (?>) doesn't try them
+# again another way, which could take very long when there's no match.
+$script:MMPattern.Hash = "@\{(?>$($script:MMPattern.Text)|$($script:MMPattern.Comment)|[^'`"}])*\}"
+$script:MMPattern.Item = "(?>$($script:MMPattern.Text)|$($script:MMPattern.Hash))"
+$script:MMPattern.Gap = "(?>\s|$($script:MMPattern.Comment))*"
+
 $script:MMRegex = @{
     Assignment    = [regex]::new('^(\w+)\s*=')
     StringValue   = [regex]::new('^\w+\s*=\s*(?:''((?:[^'']|'''')*)''|"([^"]*)")')
-    RequiredBlock = [regex]::new('(?s)^\w+\s*=\s*@\((.*?)\)\s*(?:\r?\n|$)')
+    # A list of modules (names and hashtables), with or without @( ) around it.
+    ModuleList    = [regex]::new("^\w+\s*=\s*(?:@\((?<list>(?>$($script:MMPattern.Text)|$($script:MMPattern.Comment)|[^'`")])*)\)|" +
+        "(?<list>$($script:MMPattern.Item)(?:$($script:MMPattern.Gap),$($script:MMPattern.Gap)$($script:MMPattern.Item))*))")
+    # Replaced with '${text}', this removes comments.
+    TextOrComment = [regex]::new("(?<text>$($script:MMPattern.Text))|$($script:MMPattern.Comment)")
     ModuleNameKey = [regex]::new('(?i)ModuleName\s*=\s*[''"]([^''"]+)[''"]')
-    HashLiteral   = [regex]::new('(?s)@\{.*?\}')
+    HashLiteral   = [regex]::new($script:MMPattern.Hash)
     QuotedString  = [regex]::new('[''"]([^''"]+)[''"]')
-    HashEntry     = [regex]::new('(?i)\b(ModuleName|ModuleVersion|RequiredVersion|MaximumVersion)\s*=\s*[''"]([^''"]+)[''"]')
+    HashEntry     = [regex]::new('(?i)\b(ModuleName|ModuleVersion|RequiredVersion|MaximumVersion)[''"]?\s*=\s*[''"]([^''"]+)[''"]')
     # PSGetModuleInfo.xml dependencies: PSResourceGet (Name + NuGet VersionRange) and PowerShellGet (dictionaries).
     XmlObjTag     = [regex]::new('<Obj\b[^>]*?(/?)>|</Obj>')
     # A range already written elsewhere in the file is a reference to it: <Ref N="VersionRange" RefId="13" />.
@@ -65,11 +75,10 @@ $script:MMRangeCache = @{}
 # Key presses for the key names in the terminal UI's help bar (see ConvertTo-MMTuiKeyInfo).
 $script:MMTuiKeyCache = @{}
 
-# Repository lookups. Results are cached for MMCacheLifetime; backend and repositories are detected on first use.
+# Repository lookups. Results are cached for MMCacheLifetime; the backend is detected on first use.
 $script:MMGalleryCache = @{}
 $script:MMCacheLifetime = [timespan]::FromMinutes(30)
 $script:MMBackend = $null
-$script:MMRepositories = $null
 # Each repository's NuGet v2 API address, or $null where it must be looked up with the package manager.
 $script:MMRepositoryApi = @{}
 

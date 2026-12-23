@@ -190,7 +190,6 @@ function Set-FakeGalleryCache {
         MMAlpha 2.0.0 (update), MMBeta not found, MMDependent 1.0.0 (up to date), MMGamma 2.5.0 (local newer).
     #>
     InModuleScope ModuleManager {
-        $script:MMRepositories = @('PSGallery')
         $script:MMGalleryCache = @{}
         $now = [datetime]::UtcNow
         function Add-Fake($name, $pre, $status, $version) {

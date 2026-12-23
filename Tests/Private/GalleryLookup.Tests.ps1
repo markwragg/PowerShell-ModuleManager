@@ -543,7 +543,7 @@ Describe 'Start-MMGalleryLookup, Receive-MMGalleryLookup and Wait-MMGalleryLooku
 Describe 'Package manager detection' {
 
     AfterEach {
-        InModuleScope ModuleManager { $script:MMBackend = $null; $script:MMRepositories = $null; $script:MMRepositoryApi = @{} }
+        InModuleScope ModuleManager { $script:MMBackend = $null; $script:MMRepositoryApi = @{} }
     }
 
     It 'Finds the v2 API address of <Repository> with <Backend>' -ForEach @(
@@ -603,7 +603,6 @@ Describe 'Package manager detection' {
         @{ Backend = 'None' }
     ) {
         InModuleScope ModuleManager -Parameters $_ {
-            $script:MMRepositories = $null
             Mock Get-MMBackend { $Backend }
             Mock Get-PSResourceRepository { [pscustomobject]@{ Name = 'PSGallery'; Trusted = $false }, [pscustomobject]@{ Name = 'Internal'; Trusted = $true } }
             Mock Get-PSRepository { [pscustomobject]@{ Name = 'PSGallery'; InstallationPolicy = 'Untrusted' }, [pscustomobject]@{ Name = 'Internal'; InstallationPolicy = 'Trusted' } }
@@ -628,9 +627,29 @@ Describe 'Package manager detection' {
         }
     }
 
+    It 'Notices repositories registered, changed or fixed during the session' {
+        if (-not (Get-Command -Name Get-PSResourceRepository -ErrorAction Ignore)) { Set-ItResult -Skipped -Because 'PSResourceGet is not installed'; return }
+        InModuleScope ModuleManager {
+            Mock Get-MMBackend { 'PSResourceGet' }
+            $module = [pscustomobject]@{ Name = 'MMOne'; Repository = 'Internal'; Prerelease = $null }
+            Mock Get-PSResourceRepository { if ($Name) { throw 'Not registered' }; [pscustomobject]@{ Name = 'PSGallery' } }
+            (New-MMLookupRequest -ModuleInfo $module).Repository | Should -Be 'PSGallery'
+            Get-MMRepositoryApi -Name 'Internal' | Should -BeNullOrEmpty
+
+            # Now it's registered.
+            Mock Get-PSResourceRepository { [pscustomobject]@{ Name = 'Internal'; Uri = [uri]'https://one.invalid/api/v2'; ApiVersion = 'V2'; CredentialInfo = $null } }
+            (New-MMLookupRequest -ModuleInfo $module).Repository | Should -Be 'Internal'
+            Get-MMRepositoryApi -Name 'Internal' | Should -Be 'https://one.invalid/api/v2'
+
+            # A new address is used from the next lookup.
+            Mock Get-PSResourceRepository { [pscustomobject]@{ Name = 'Internal'; Uri = [uri]'https://two.invalid/api/v2'; ApiVersion = 'V2'; CredentialInfo = $null } }
+            $null = New-MMLookupRequest -ModuleInfo $module
+            Get-MMRepositoryApi -Name 'Internal' | Should -Be 'https://two.invalid/api/v2'
+        }
+    }
+
     It 'Copes when repositories cannot be listed' {
         InModuleScope ModuleManager {
-            $script:MMRepositories = $null
             Mock Get-MMBackend { 'PSResourceGet' }
             Mock Get-PSResourceRepository { throw 'repository store is corrupt' }
             Mock Get-PSRepository { throw 'repository store is corrupt' }
@@ -642,7 +661,7 @@ Describe 'Package manager detection' {
 
     It 'Uses the repository each module came from, if it is registered' {
         InModuleScope ModuleManager {
-            $script:MMRepositories = @('PSGallery', 'Internal')
+            Mock Get-MMRegisteredRepository { 'PSGallery', 'Internal' }
             $modules = @(
                 [pscustomobject]@{ Name = 'MMOne'; Repository = 'Internal'; Prerelease = $null; Version = '1.0.0' }
                 [pscustomobject]@{ Name = 'MMTwo'; Repository = 'Gone'; Prerelease = 'beta'; Version = '2.0.0-beta' }

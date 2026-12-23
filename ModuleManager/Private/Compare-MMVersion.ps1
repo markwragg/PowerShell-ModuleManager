@@ -4,7 +4,8 @@ function Compare-MMVersion {
         Compares two versions, with optional prerelease labels, using SemVer precedence.
 
     .DESCRIPTION
-        Compares two versions with optional prerelease labels using SemVer precedence rules.
+        Compares two versions with optional prerelease labels using SemVer precedence rules, except
+        that 'beta10' is newer than 'beta9' (see Get-MMPrereleaseKey).
         Returns -1 if A < B, 0 if equal, 1 if A > B.
     #>
     [CmdletBinding()]
@@ -25,21 +26,5 @@ function Compare-MMVersion {
     if ($aStable) { return 1 }   # 1.0.0 > 1.0.0-beta
     if ($bStable) { return -1 }
 
-    $aParts = $PrereleaseA.Split('.')
-    $bParts = $PrereleaseB.Split('.')
-    $count = [Math]::Min($aParts.Count, $bParts.Count)
-    for ($i = 0; $i -lt $count; $i++) {
-        $aNum = 0L; $bNum = 0L
-        $aIsNum = [long]::TryParse($aParts[$i], [ref]$aNum)
-        $bIsNum = [long]::TryParse($bParts[$i], [ref]$bNum)
-        if ($aIsNum -and $bIsNum) {
-            if ($aNum -ne $bNum) { return [Math]::Sign($aNum - $bNum) }
-            continue
-        }
-        if ($aIsNum) { return -1 }  # numeric identifiers sort before alphanumeric ones
-        if ($bIsNum) { return 1 }
-        $s = [string]::Compare($aParts[$i], $bParts[$i], [StringComparison]::OrdinalIgnoreCase)
-        if ($s -ne 0) { return [Math]::Sign($s) }
-    }
-    [Math]::Sign($aParts.Count - $bParts.Count)
+    [Math]::Sign([string]::CompareOrdinal((Get-MMPrereleaseKey $PrereleaseA), (Get-MMPrereleaseKey $PrereleaseB)))
 }

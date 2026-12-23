@@ -50,9 +50,10 @@ function Read-MMManifest {
     foreach ($key in 'RequiredModules', 'ModuleList') {
         $win = Find-MMManifestKey $text $key -Window 20000
         if (-not $win) { continue }
-        $block = $script:MMRegex.RequiredBlock.Match($win)
-        if ($block.Success) {
-            $body = $block.Groups[1].Value
+        $list = $script:MMRegex.ModuleList.Match($win)
+        if ($list.Success) {
+            # Without comments, which can hold entries that are commented out.
+            $body = $script:MMRegex.TextOrComment.Replace($list.Groups['list'].Value, '${text}')
             foreach ($hash in $script:MMRegex.HashLiteral.Matches($body)) {
                 $values = @{}
                 foreach ($e in $script:MMRegex.HashEntry.Matches($hash.Value)) { $values[$e.Groups[1].Value] = $e.Groups[2].Value }
@@ -69,14 +70,6 @@ function Read-MMManifest {
                     $required.Add($m.Groups[1].Value)
                     $deps.Add((New-MMDependency -Name $m.Groups[1].Value))
                 }
-            }
-        }
-        elseif ($key -eq 'RequiredModules') {
-            $single = $script:MMRegex.StringValue.Match($win)
-            if ($single.Success) {
-                $n = $single.Groups[1].Value + $single.Groups[2].Value
-                $required.Add($n)
-                $deps.Add((New-MMDependency -Name $n))
             }
         }
     }

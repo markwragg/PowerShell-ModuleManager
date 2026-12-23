@@ -1,5 +1,12 @@
 # Change Log
 
+## !Deploy
+
+* [fix] Repositories registered, changed or removed during a session are now noticed, without reloading the module.
+* [fix] `RequiredModules` is read correctly when it's a list without `@()` or a single hashtable, and entries that are commented out are ignored.
+* [fix] In the terminal UI, modules in a family inside another family (such as `Foo.Bar.*` under `Foo`) were missing when grouped. They're now listed under the outer one.
+* [fix] `beta10` is now newer than `beta9` everywhere. Update checks and version ranges had them the other way round.
+
 ## [1.2.1] - 2026-12-23
 
 * [feature] `Get-ManagedModuleReleaseNote` fetches several modules' release notes at once, which is about twice as fast for many modules.

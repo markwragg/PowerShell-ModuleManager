@@ -177,3 +177,29 @@ Describe 'Update-MMTuiVisible' {
         }
     }
 }
+
+Describe 'A module family inside another' {
+
+    It 'Lists every member under the outermost family' {
+        foreach ($m in @{ n = 'Foo'; d = 'Foo.Bar|', 'Foo.Baz|' }, @{ n = 'Foo.Bar'; d = 'Foo.Bar.X|', 'Foo.Bar.Y|' }, @{ n = 'Foo.Bar.X'; d = 'Foo.Bar.X.One|', 'Foo.Bar.X.Two|' },
+            @{ n = 'Foo.Bar.Y' }, @{ n = 'Foo.Baz' }, @{ n = 'Foo.Bar.X.One' }, @{ n = 'Foo.Bar.X.Two' }) {
+            New-FakeModule $script:UserRoot $m.n '1.0.0' -Repository PSGallery -Dependency @($m.d | Where-Object { $_ }) | Out-Null
+        }
+        try {
+            InModuleScope ModuleManager -Parameters @{ Options = $TuiOptions } {
+                $members = 'Foo.Bar', 'Foo.Bar.X', 'Foo.Bar.X.One', 'Foo.Bar.X.Two', 'Foo.Bar.Y', 'Foo.Baz'
+                $s = New-MMTuiState -Options $Options
+                Update-MMTuiRows $s
+                $s.Filter = 'n:Foo.Bar.X.T'; Update-MMTuiVisible $s
+                $s.Visible.Name | Should -Be @('Foo', 'Foo.Bar.X.Two')
+                $s.Filter = ''; Update-MMTuiVisible $s
+                $foo = $s.Visible | Where-Object Name -EQ 'Foo'
+                @($s.Visible | Where-Object Name -Like 'Foo.*').Count | Should -Be 0
+                (Get-MMTuiFamily $s $foo).Name | Should -Be (@('Foo') + $members)
+                $s.Expanded['foo'] = $true; Update-MMTuiVisible $s
+                ($s.Visible | Where-Object Name -Like 'Foo.*').Name | Should -Be $members
+            }
+        }
+        finally { Reset-FakeModules }
+    }
+}

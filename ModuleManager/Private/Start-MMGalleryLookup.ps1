@@ -81,7 +81,7 @@ function Start-MMGalleryLookup {
     # Lookups within a version range pick the newest version in it with the module's own range
     # functions (see Find-MMInRange in MMLookupScript).
     if (@($groups | Where-Object { Get-MMRequestRange $_.Group[0] }).Count) {
-        foreach ($f in 'Test-MMVersionInRange', 'ConvertFrom-MMVersionRange', 'ConvertTo-MMVersionBound', 'ConvertTo-MMVersion', 'Compare-MMVersion') {
+        foreach ($f in 'Test-MMVersionInRange', 'ConvertFrom-MMVersionRange', 'ConvertTo-MMVersionBound', 'ConvertTo-MMVersion', 'Compare-MMVersion', 'Get-MMPrereleaseKey') {
             $definition = $ExecutionContext.InvokeCommand.GetCommand($f, 'Function').Definition
             $iss.Commands.Add([System.Management.Automation.Runspaces.SessionStateFunctionEntry]::new($f, $definition))
         }

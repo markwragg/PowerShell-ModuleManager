@@ -4,8 +4,8 @@ function Get-MMSortedInstallation {
         Sorts installed versions newest first (or oldest first with -Ascending).
 
     .DESCRIPTION
-        Orders by version, then a release above its prereleases, then prerelease label with
-        numeric runs zero-padded so that 'preview10' sorts after 'preview9' (SemVer-like).
+        Orders by version, then a release above its prereleases, then prerelease label, in
+        the same order as Compare-MMVersion (see Get-MMPrereleaseKey).
         Versions that are the same keep the order they were given in.
 
         Each installation gets one text key that sorts in that order, and the keys are sorted
@@ -30,7 +30,7 @@ function Get-MMSortedInstallation {
         if ($v -isnot [version] -or $v.Build -lt 0 -or $v.Revision -lt 0) { $v = ConvertTo-MMVersion $v }
         $pre = [string]$i.Prerelease
         $label = '1'   # a release sorts above its prereleases
-        if ($pre) { $label = '0' + $script:MMDigitRun.Replace($pre.ToLowerInvariant(), $script:MMDigitPad) }
+        if ($pre) { $label = '0' + (Get-MMPrereleaseKey $pre) }
         # Ties keep their input order once the descending sort is reversed. [char]1 sorts below
         # any character a label can have, so a label sorts below one it's the start of.
         $tie = $n

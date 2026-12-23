@@ -7,6 +7,8 @@ function Set-MMTuiFamily {
         Links module families for the terminal UI: a module whose newest version depends on at
         least two installed modules named '<Module>.*' (Az -> Az.Accounts, Az.Compute ...;
         Microsoft.Graph -> Microsoft.Graph.*) becomes the parent of those rows.
+        A member that has a family of its own is listed with its members in the outermost family, as
+        the list is only one level deep.
         Sets Parent (name or $null) and Children (rows) on each row.
     #>
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Changes only the in-memory state of the terminal UI or an in-memory object, not system state.')]
@@ -34,5 +36,16 @@ function Set-MMTuiFamily {
         if ($children.Count -lt 2) { continue }
         foreach ($c in $children) { $c.Parent = $p.Name }
         $p.Children = @($children | Sort-Object Name)
+    }
+
+    $nested = @($Rows | Where-Object { $_.Parent -and $_.Children.Count })
+    if (-not $nested.Count) { return }
+    foreach ($n in $nested) {
+        # Names get longer at each level, so this can't go round in circles.
+        $root = $byName[$n.Parent.ToLowerInvariant()]
+        while ($root.Parent) { $root = $byName[$root.Parent.ToLowerInvariant()] }
+        foreach ($c in $n.Children) { $c.Parent = $root.Name }
+        $root.Children = @(@($root.Children) + @($n.Children) | Sort-Object Name)
+        $n.Children = @()
     }
 }

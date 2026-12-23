@@ -131,6 +131,29 @@ RequiredModules = @(@{ ModuleName = 'MMBeta'; RequiredVersion = '0.5.0' })
             $m.Dependencies.VersionRange | Should -Be @('[0.5.0]', '[3.0.0, )')
             $m.Installations[0].RequiredModules | Should -Be @('MMBeta')
         }
+
+        It 'Reads RequiredModules written as <Case>' -ForEach @(
+            @{ Case = 'names without @()'; Text = "'MMAlpha', 'MMGamma'"; Name = 'MMAlpha', 'MMGamma'; Range = '', '' }
+            @{ Case = 'names over several lines'; Text = "'MMAlpha', # first, 'MMOld'`n    `"MMGamma`"`n    # 'MMOther'"; Name = 'MMAlpha', 'MMGamma'; Range = '', '' }
+            @{ Case = 'one name'; Text = "'MMGamma'"; Name = 'MMGamma'; Range = '' }
+            @{ Case = 'one hashtable'; Text = "@{ ModuleName = 'MMGamma'; ModuleVersion = '1.0' }"; Name = 'MMGamma'; Range = '[1.0, )' }
+            @{ Case = 'a hashtable with quoted keys'; Text = "@(@{ 'ModuleName' = 'MMGamma'; 'ModuleVersion' = '1.0' })"; Name = 'MMGamma'; Range = '[1.0, )' }
+            @{ Case = 'a hashtable and a name'; Text = "@{`n  ModuleName = 'MMGamma' # don't }`n  RequiredVersion = '3.0.0'`n}, 'MMAlpha'"; Name = 'MMGamma', 'MMAlpha'; Range = '[3.0.0]', '' }
+            @{ Case = 'a list with entries commented out'; Text = "@(`n  # 'MMOld' (gone)`n  'MMGamma' # don't )`n  <# 'MMOther',`n  @{ ModuleName = 'MMThird' } #>`n)"; Name = 'MMGamma'; Range = '' }
+            @{ Case = 'nothing'; Text = "@()"; Name = @(); Range = @() }
+            @{ Case = 'nothing but comments'; Text = "@(`n  # 'MMOld'`n)"; Name = @(); Range = @() }
+        ) {
+            New-FakeModule $script:UserRoot 'MMWritten' '1.0.0' -ManifestText "RequiredModules = $Text`n    ReleaseNotes = 'Isn''t (one)'" | Out-Null
+            try {
+                # PowerShell reads the same.
+                $data = Import-PowerShellDataFile ([IO.Path]::Combine($script:UserRoot, 'MMWritten', '1.0.0', 'MMWritten.psd1'))
+                @($data.RequiredModules | ForEach-Object { if ($_ -is [string]) { $_ } elseif ($_) { $_.ModuleName } }) | Should -Be $Name
+                $found = @((Get-ManagedModule MMWritten).Dependencies)
+                @($found | ForEach-Object { $_.Name }) | Should -Be $Name
+                @($found | ForEach-Object { [string]$_.VersionRange }) | Should -Be $Range
+            }
+            finally { Remove-Item -LiteralPath (Join-Path $script:UserRoot 'MMWritten') -Recurse -Force; InModuleScope ModuleManager { $script:MMScanCache = @{} } }
+        }
     }
 
     Context 'Size and reclaimable space' {
