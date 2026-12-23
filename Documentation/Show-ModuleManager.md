@@ -43,6 +43,10 @@ repository, how many versions are installed and where.
 The update check runs in the
 background, so you can use the list straight away.
 
+Press ?
+(or F1) for a list of the keys.
+The help bar shows the ones that fit.
+
 Keys (module list):
   Up/Down, PgUp/PgDn, Home/End   Move
   Space                          Select / deselect module (a collapsed family: all of it)
@@ -61,6 +65,8 @@ Answer o
   O                              Remove old versions, keeping the newest
   M                              Move selected modules (or the current one) to the other
                                  scope: CurrentUser or AllUsers
+  H                              Hold selected modules (or the current one) back from
+                                 updates, or release them if they're all held
   L                            Show or hide the output pane
   \[ and \]                        Scroll the output pane back and forward
   /                              Filter by name or description.
@@ -85,6 +91,7 @@ Keys (details view):
                                  current one)
   O                              Remove all but the newest version
   U                              Update this module (o also removes its old versions)
+  H                              Hold this module back from updates, or release it
   P                             Open the module's project page (or its PowerShell
                                  Gallery page) in the browser
   Esc, Left or Backspace         Back to the list
@@ -132,6 +139,14 @@ keeping the newest), so you don't need to press O afterwards.
 As with O, old versions that
 other installed modules depend on are kept, and so are loaded ones.
 
+When you hold modules, the confirmation offers y (no updates at all) or m (still update
+within the major version installed).
+These are the holds Set-ManagedModuleHold sets, where
+you can also give other versions and a reason, so they apply to Update-ManagedModule too.
+A
+module held by a pattern, such as Az.*, is released by removing that hold, for every module
+it covers; the confirmation says how many.
+
 Modules marked with * are loaded in the current session.
 When you uninstall or remove old
 versions and some of them are loaded, the confirmation offers y (leave the loaded versions
@@ -149,7 +164,7 @@ Choosing No at the Windows prompt changes nothing.
 
 With -WhatIf, nothing is changed: WHATIF shows in the title bar, and updates, uninstalls,
 moves and removing old versions run as usual but only say, in the output pane, what they
-would change.
+would change (holds say so on the status line).
 Confirmations still ask first, and nothing runs as administrator.
 
 The terminal UI always asks before changing anything, so -Confirm (or -Confirm:$false) has
