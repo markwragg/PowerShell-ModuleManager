@@ -158,7 +158,8 @@ function Get-MMUndoPlan {
                 })
             $changed = $false
             foreach ($k in @(Get-MMRequiredInstallation -Removing $removing -AllInstallation ($all + $planned))) {
-                $p = $ready | Where-Object { $_.Name -eq $k.Installation.Name } | Select-Object -First 1
+                # Not Select-Object -First, which in Windows PowerShell adds an error to the caller's -ErrorVariable.
+                $p = @($ready | Where-Object { $_.Name -eq $k.Installation.Name })[0]
                 if ($p.Problem) { continue }
                 $p.ErrorId = 'ModuleManager.HasDependents'
                 $p.Problem = "Can't undo the update of $($p.Name) to $($p.Version): $($k.Installation.Version) is required by: $(Format-MMRequiredBy $k.RequiredBy). " +
