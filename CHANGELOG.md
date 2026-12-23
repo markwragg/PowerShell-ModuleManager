@@ -1,6 +1,6 @@
 # Change Log
 
-## !Deploy
+## [1.2.2] - 2026-12-23
 
 * [fix] Repositories registered, changed or removed during a session are now noticed, without reloading the module.
 * [fix] `RequiredModules` is read correctly when it's a list without `@()` or a single hashtable, and entries that are commented out are ignored.
