@@ -17,6 +17,11 @@ Get-ManagedModuleUpdate where available) and installs the newest version alongsi
 the existing ones.
 Modules that are already up to date are skipped.
 
+Given the results of Get-ManagedModuleUpdate from the pipeline, it installs the versions
+they list, so what was asked for there (such as -NoMajor) applies here too.
+With
+-Repository, -IncludePrerelease, -NoMajor or -IgnoreHold here, the modules are checked again.
+
 By default the new version is installed into the same scope as the newest
 version you already have.
 Installing for AllUsers requires an elevated session.

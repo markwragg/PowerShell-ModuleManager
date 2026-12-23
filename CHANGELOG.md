@@ -1,6 +1,6 @@
 # Change Log
 
-## !Deploy
+## [1.2.1] - 2026-12-23
 
 * [feature] `Get-ManagedModuleReleaseNote` fetches several modules' release notes at once, which is about twice as fast for many modules.
 * [fix] Piping nothing to `Update-ManagedModule` or `Uninstall-ManagedModule -OldVersions` acted on every module. They now do nothing.

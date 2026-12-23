@@ -36,8 +36,8 @@ Such a link is replaced with the version's section of the change
 log, and Source says which file it's from.
 Use -NoChangelog to keep the links.
 
-The release notes are fetched from the repository when you run this, which takes a
-second or two per module, and aren't cached.
+The release notes are fetched from the repository when you run this, for several modules
+at a time, and aren't cached.
 
 ## EXAMPLES
 
