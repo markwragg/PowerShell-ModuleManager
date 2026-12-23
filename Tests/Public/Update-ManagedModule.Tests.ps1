@@ -235,3 +235,60 @@ Describe 'Update-ManagedModule' {
         }
     }
 }
+
+Describe 'Update-ManagedModule with results piped from Get-ManagedModuleUpdate' {
+
+    BeforeEach {
+        Reset-FakeModules
+        Set-FakeGalleryCache
+        Mock -ModuleName ModuleManager Invoke-MMInstall {}
+        Mock -ModuleName ModuleManager Get-MMScope { 'CurrentUser' }
+        # MMDependent 1.0.0 is installed: 2.0.0 is the newest, and 1.5.0 the newest 1.x.
+        InModuleScope ModuleManager {
+            $key = Get-MMCacheKey 'MMDependent' 'PSGallery' $false
+            $newest = $script:MMGalleryCache[$key]
+            $newest.Version = '2.0.0'; $newest.ModuleVersion = [version]'2.0.0'
+            $minor = $newest.PSObject.Copy()
+            $minor.Version = '1.5.0'; $minor.ModuleVersion = [version]'1.5.0'
+            $minor | Add-Member -NotePropertyMembers @{ VersionRange = '[1.*]'; NewestVersion = '2.0.0' }
+            $script:MMGalleryCache[(Get-MMCacheKey 'MMDependent' 'PSGallery' $false '[1.*]')] = $minor
+        }
+    }
+
+    It 'Installs the versions they list, such as with -NoMajor' {
+        Get-ManagedModuleUpdate MMDependent -NoMajor | Update-ManagedModule -Confirm:$false
+        Should -Invoke -ModuleName ModuleManager Invoke-MMInstall -Times 1 -Exactly
+        Should -Invoke -ModuleName ModuleManager Invoke-MMInstall -Times 1 -Exactly -ParameterFilter { $Name -eq 'MMDependent' -and $Version -eq '1.5.0' }
+    }
+
+    It 'Checks again when given its own options, and for other piped objects' {
+        Get-ManagedModuleUpdate MMDependent | Update-ManagedModule -NoMajor -Confirm:$false
+        Should -Invoke -ModuleName ModuleManager Invoke-MMInstall -Times 1 -Exactly -ParameterFilter { $Version -eq '1.5.0' }
+        Get-ManagedModule MMDependent | Update-ManagedModule -Confirm:$false
+        Should -Invoke -ModuleName ModuleManager Invoke-MMInstall -Times 1 -Exactly -ParameterFilter { $Version -eq '2.0.0' }
+    }
+
+    It 'Leaves out -Exclude names' {
+        Get-ManagedModuleUpdate MMDependent, MMAlpha | Update-ManagedModule -Exclude MMAlpha -Confirm:$false
+        Should -Invoke -ModuleName ModuleManager Invoke-MMInstall -Times 1 -Exactly
+        Should -Invoke -ModuleName ModuleManager Invoke-MMInstall -Times 0 -Exactly -ParameterFilter { $Name -eq 'MMAlpha' }
+    }
+
+    It 'Skips one updated since' {
+        $update = Get-ManagedModuleUpdate MMDependent
+        New-FakeModule $script:UserRoot 'MMDependent' '2.1.0' -Repository PSGallery | Out-Null
+        $update | Update-ManagedModule -Confirm:$false
+        Should -Invoke -ModuleName ModuleManager Invoke-MMInstall -Times 0 -Exactly
+    }
+
+    It 'Updates nothing when nothing is piped to it' {
+        @() | Update-ManagedModule -Confirm:$false
+        Should -Invoke -ModuleName ModuleManager Invoke-MMInstall -Times 0 -Exactly
+    }
+
+    It 'Uses its own -Name inside ForEach-Object, not the object there' {
+        Get-ManagedModuleUpdate MMDependent | ForEach-Object { Update-ManagedModule -Name MMAlpha -Confirm:$false }
+        Should -Invoke -ModuleName ModuleManager Invoke-MMInstall -Times 1 -Exactly
+        Should -Invoke -ModuleName ModuleManager Invoke-MMInstall -Times 1 -Exactly -ParameterFilter { $Name -eq 'MMAlpha' }
+    }
+}

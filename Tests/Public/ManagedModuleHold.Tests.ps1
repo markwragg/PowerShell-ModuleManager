@@ -150,3 +150,30 @@ Describe 'Held modules in Get-ManagedModuleUpdate and Update-ManagedModule' {
         InModuleScope ModuleManager { Should -Invoke Invoke-MMInstall -Times 1 -Exactly -ParameterFilter { $Name -eq 'MMAlpha' } }
     }
 }
+
+Describe 'Holds in a settings file that cannot all be read' {
+
+    BeforeEach {
+        $null = New-Item -ItemType Directory -Path (Split-Path $env:MODULEMANAGER_SETTINGS_PATH) -Force
+        InModuleScope ModuleManager { $script:MMSettingsWarning = $null }
+    }
+
+    AfterEach { Remove-Item -LiteralPath $env:MODULEMANAGER_SETTINGS_PATH -Force -ErrorAction Ignore }
+
+    It 'Leaves <Case> as it is rather than saving over it' -ForEach @(
+        @{ Case = 'a file that is not JSON'; Text = '{ "Holds": [ { "Name": "MMAlpha" }' }
+        @{ Case = 'a hold with a bad version'; Text = '{ "Holds": [ { "Name": "MMAlpha", "Version": "latest" } ] }' }
+    ) {
+        [IO.File]::WriteAllText($env:MODULEMANAGER_SETTINGS_PATH, $Text)
+        { Set-ManagedModuleHold MMBeta } | Should -Throw '*nothing was changed*'
+        { Remove-ManagedModuleHold MMAlpha } | Should -Throw '*nothing was changed*'
+        [IO.File]::ReadAllText($env:MODULEMANAGER_SETTINGS_PATH) | Should -Be $Text
+    }
+
+    It 'Leaves out only the hold it cannot read, with a warning' {
+        Set-Content -LiteralPath $env:MODULEMANAGER_SETTINGS_PATH -Value '{ "Holds": [ { "Name": "A", "Version": "1.*" }, { "Name": "B", "Version": "latest" }, { "Name": "C" } ] }'
+        $holds = @(Get-ManagedModuleHold -WarningVariable warnings -WarningAction SilentlyContinue)
+        $holds.Name | Should -Be @('A', 'C')
+        "$($warnings[0])" | Should -BeLike "*B ('latest' isn't a version*"
+    }
+}

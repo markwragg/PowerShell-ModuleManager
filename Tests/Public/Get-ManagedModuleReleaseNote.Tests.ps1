@@ -12,6 +12,8 @@ AfterAll {
 Describe 'Get-ManagedModuleReleaseNote' {
 
     BeforeEach {
+        # Fetches from the network (see Get-MMReleaseNotePage.Tests.ps1).
+        Mock Get-MMReleaseNotePage -ModuleName ModuleManager { @{ 'psgallery|mmalpha' = @('first page') } }
         # Versions 1.0.0 to 2.0.0 (and 2.0.0-beta1, 2.5.0 and 3.0.0), filtered as Get-MMUpdateReleaseNote would.
         Mock Get-MMUpdateReleaseNote -ModuleName ModuleManager {
             # A sortable key: the version, then a prerelease before its release.
@@ -69,6 +71,13 @@ Describe 'Get-ManagedModuleReleaseNote' {
         # -IncludePrerelease adds the prereleases in between.
         @(Get-ManagedModuleReleaseNote MMNotInstalled -FromVersion 1.1.0 -ToVersion 2.5.0 -Repository PSGallery -IncludePrerelease).Version |
             Should -Be @('2.5.0', '2.0.0', '2.0.0-beta1')
+    }
+
+    It 'Fetches the modules together, and passes on what was fetched for each' {
+        $null = Get-ManagedModuleReleaseNote MMAlpha, MMDependent
+        Should -Invoke Get-MMReleaseNotePage -ModuleName ModuleManager -Times 1 -Exactly -ParameterFilter { $Module.Count -eq 2 }
+        Should -Invoke Get-MMUpdateReleaseNote -ModuleName ModuleManager -Times 1 -Exactly -ParameterFilter { $Name -eq 'MMAlpha' -and $FirstPage[0] -eq 'first page' }
+        Should -Invoke Get-MMUpdateReleaseNote -ModuleName ModuleManager -Times 1 -Exactly -ParameterFilter { $Name -eq 'MMDependent' -and -not $FirstPage }
     }
 
     It 'Uses -FromVersion with the latest version when no -ToVersion is given' {

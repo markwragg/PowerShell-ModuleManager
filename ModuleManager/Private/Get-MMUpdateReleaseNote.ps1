@@ -19,7 +19,9 @@ function Get-MMUpdateReleaseNote {
         [Parameter(Mandatory)][string]$Repository,
         [Parameter(Mandatory)][string]$FromVersion,
         [Parameter(Mandatory)][string]$ToVersion,
-        [bool]$Prerelease
+        [bool]$Prerelease,
+        # The feed's first page of versions, when it's already been fetched (see Get-MMReleaseNotePage).
+        [AllowNull()][object[]]$FirstPage
     )
 
     $from = ConvertTo-MMVersionBound $FromVersion
@@ -39,10 +41,10 @@ function Get-MMUpdateReleaseNote {
     }
     $api = Get-MMRepositoryApi -Name $Repository
     if ($api) {
-        $escaped = [uri]::EscapeDataString($Name.Replace("'", "''"))
         $skip = 0
         while ($true) {
-            $page = @(Invoke-RestMethod -Uri "$api/FindPackagesById()?id='$escaped'&`$select=Version,Published,ReleaseNotes&`$skip=$skip&`$top=100" -UseBasicParsing -TimeoutSec 60 -ErrorAction Stop)
+            if ($skip -eq 0 -and $FirstPage) { $page = $FirstPage }
+            else { $page = @(Invoke-RestMethod -Uri (Get-MMReleaseNoteUri -Api $api -Name $Name -Skip $skip) -UseBasicParsing -TimeoutSec 60 -ErrorAction Stop) }
             $count = 0
             foreach ($entry in $page) {
                 if ($entry -isnot [System.Xml.XmlElement] -or -not $entry.properties) { continue }

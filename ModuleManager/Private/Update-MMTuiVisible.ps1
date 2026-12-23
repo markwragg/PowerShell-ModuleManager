@@ -44,6 +44,10 @@ function Update-MMTuiVisible {
         $inDescription = -not $inName
         $f = $f.Substring(2)
     }
+    # Wildcards work in the filter, but text that isn't a valid pattern (such as a [ with no ]) is
+    # matched as it is.
+    $like = "*$f*"
+    try { $null = 'a' -like $like } catch { $like = "*$([WildcardPattern]::Escape($f))*" }
     $match = {
         param($r)
         switch ($view) {
@@ -54,7 +58,7 @@ function Update-MMTuiVisible {
         # A module is in a scope when any of its versions is (its Scope lists them, such as
         # 'CurrentUser, AllUsers').
         if ($scope -ne 'All' -and $scope -notin @($r.Info.Scope -split ', ')) { return $false }
-        if ($f -and -not (($inName -and $r.Name -like "*$f*") -or ($inDescription -and $r.Info.Description -like "*$f*"))) { return $false }
+        if ($f -and -not (($inName -and $r.Name -like $like) -or ($inDescription -and $r.Info.Description -like $like))) { return $false }
         $true
     }
     $narrowed = ($view -ne 'All') -or ($scope -ne 'All') -or [bool]$f

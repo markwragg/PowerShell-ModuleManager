@@ -22,8 +22,8 @@ function Get-ManagedModuleReleaseNote {
         version's release notes. Such a link is replaced with the version's section of the change
         log, and Source says which file it's from. Use -NoChangelog to keep the links.
 
-        The release notes are fetched from the repository when you run this, which takes a
-        second or two per module, and aren't cached.
+        The release notes are fetched from the repository when you run this, for several modules
+        at a time, and aren't cached.
 
     .PARAMETER Name
         One or more module names. Wildcards are supported. Accepts pipeline input from
@@ -156,6 +156,7 @@ function Get-ManagedModuleReleaseNote {
             }
         }
 
+        $pages = Get-MMReleaseNotePage -Module $targets.ToArray()
         $done = @{}
         foreach ($t in $targets) {
             $key = "$($t.Name)|$($t.Repository)|$($t.From)|$($t.To)".ToLowerInvariant()
@@ -169,14 +170,15 @@ function Get-ManagedModuleReleaseNote {
                 continue
             }
             $prerelease = $IncludePrerelease -or [bool]$from.Prerelease
+            $firstPage = $pages["$($t.Repository)|$($t.Name)".ToLowerInvariant()]
             try {
                 if ((Compare-MMVersion $to.Version $to.Prerelease $from.Version $from.Prerelease) -gt 0) {
-                    $notes = @(Get-MMUpdateReleaseNote -Name $t.Name -Repository $t.Repository -FromVersion $t.From -ToVersion $t.To -Prerelease $prerelease)
+                    $notes = @(Get-MMUpdateReleaseNote -Name $t.Name -Repository $t.Repository -FromVersion $t.From -ToVersion $t.To -Prerelease $prerelease -FirstPage $firstPage)
                     $what = "after $($t.From) up to $($t.To)"
                 }
                 else {
                     # No update: the notes of -ToVersion (the latest version) alone.
-                    $notes = @(Get-MMUpdateReleaseNote -Name $t.Name -Repository $t.Repository -FromVersion '0.0' -ToVersion $t.To -Prerelease ($prerelease -or [bool]$to.Prerelease) |
+                    $notes = @(Get-MMUpdateReleaseNote -Name $t.Name -Repository $t.Repository -FromVersion '0.0' -ToVersion $t.To -Prerelease ($prerelease -or [bool]$to.Prerelease) -FirstPage $firstPage |
                             Where-Object { $b = ConvertTo-MMVersionBound $_.Version; (Compare-MMVersion $b.Version $b.Prerelease $to.Version $to.Prerelease) -eq 0 } |
                             Select-Object -First 1)
                     $what = $t.To

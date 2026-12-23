@@ -31,7 +31,9 @@ function Remove-ManagedModuleHold {
         [string[]]$Name
     )
     begin {
-        $settings = Read-MMSetting
+        # Not if the file can't be read, as saving it would then lose the holds in it.
+        try { $settings = Read-MMSetting -ForUpdate }
+        catch { $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new([IO.InvalidDataException]::new($_.Exception.Message), 'ModuleManager.InvalidSettings', 'InvalidData', $null)) }
         $changed = $false
     }
     process {
