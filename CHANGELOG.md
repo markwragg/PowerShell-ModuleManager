@@ -1,5 +1,10 @@
 # Change Log
 
+## !Deploy 1.4.0
+
+* [feature] `Undo-ManagedModuleUpdate` goes back to the version a module had before its last update, installing it again if it was removed, and removes the newer one. `-Hold` also holds it back from updates.
+* [feature] In the terminal UI, Z undoes the last update of the selected modules.
+
 ## [1.3.0] - 2026-12-23
 
 * [feature] In the terminal UI, H holds the selected modules back from updates, altogether or within their major version, or releases them if they're held. An up-to-date module that's held now shows as "Up to date, held".
