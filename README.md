@@ -113,6 +113,7 @@ loads it the first time you use one of its commands, or with `Import-Module Modu
 | `Get-ManagedModuleReleaseNote` | The release notes of every version an update brings, from the one after the installed version to the latest, newest first, one object per version. When a version's notes are only a link to a change log on GitHub, that version's section of the change log is read instead. With no update, the latest version's notes. Takes pipeline input from `Get-ManagedModuleUpdate`, and `-FromVersion`/`-ToVersion` for other versions. |
 | `Get-ManagedModuleLocation` | Where every version is installed. `-Summary` gives counts per `PSModulePath` entry; `-IncludeSize` adds disk usage. |
 | `Update-ManagedModule` | Installs the latest version into the same scope as the existing one, showing a progress bar. `-RemoveOldVersions` removes the old versions afterwards. `-NoMajor` updates only within the major version installed (Az 13.x to the newest 13.x, not 14.0), and held modules are skipped unless you use `-IgnoreHold`. Supports `-WhatIf`. |
+| `Undo-ManagedModuleUpdate` | Goes back to the version a module had before its last update, installing it again if it has been removed, and removes the newer one. `-Version` goes back to any other version, and `-Hold` also holds the module back from updates. Supports `-WhatIf` and `-Confirm`. |
 | `Uninstall-ManagedModule` | Removes modules or specific versions (`-Version 4.*`). With `-OldVersions`, keeps the newest `-Keep` versions of each module and removes the rest. Shows each version's size, and ends by saying how much disk space it freed (or would free, with `-WhatIf`). Supports `-WhatIf` and `-Confirm`. |
 | `Move-ManagedModule` | Moves modules or specific versions between the `CurrentUser` and `AllUsers` scopes (`-Destination AllUsers`), updating their install record so PowerShellGet and PSResourceGet still recognise them. Needs an elevated session. Supports `-WhatIf` and `-Confirm`. |
 | `Show-ModuleManager` | The terminal UI. |
@@ -157,6 +158,9 @@ Update-ManagedModule * -Exclude Az.* -NoMajor
 ```
 ```powershell
 Set-ManagedModuleHold Pester -Version 5.* -Reason 'Our tests need Pester 5'
+```
+```powershell
+Undo-ManagedModuleUpdate Pester -Hold
 ```
 ```powershell
 Test-ManagedModule | Where-Object Severity -EQ Error
@@ -210,6 +214,7 @@ view says what the hold is. An up-to-date module that's held shows as **Up to da
 | M | Move everything selected (or the current module) to the other scope: CurrentUser to AllUsers or back. Needs administrator rights (see below) | Move the selected versions (or the current one) to the other scope |
 | O | Remove old versions, keeping the newest | Same, for this module |
 | H | Hold the selected modules (or the current one) back from updates: **y** altogether, or **m** to still update within the major version installed. If they're all held already, releases them | Same, for this module |
+| Z | Undo the last update of the selected modules (or the current one), going back to the version before it: **y**, or **h** to also hold them back from updates | Same, for this module |
 | P | | Open the module's project page (or its PowerShell Gallery page) in the browser |
 | N | Show the release notes of the module's update in the output pane: every version after the one installed, newest first (or the latest version's, with no update) | Same |
 | L | Show or hide the output pane | Same |

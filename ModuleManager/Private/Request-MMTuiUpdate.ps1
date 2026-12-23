@@ -62,13 +62,7 @@ function Request-MMTuiUpdate {
                         Write-MMTuiOutput "  Updated  $($_.Name) $($_.Version)$note" 'Green'
                         $_
                     })
-            # -ErrorVariable also collects errors that were caught along the way (such as the
-            # package manager's own error behind each 'Failed to update' error), so report the
-            # module's own errors, or else each distinct message once.
-            $failed = @($failed | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] })
-            $own = @($failed | Where-Object { $_.FullyQualifiedErrorId -like 'ModuleManager.*' })
-            if ($own) { $failed = $own }
-            else { $failed = @($failed | Group-Object -Property { $_.Exception.Message } | ForEach-Object { $_.Group[0] }) }
+            $failed = @(Select-MMOwnError $failed)
             foreach ($e in $failed) { Write-MMTuiOutput "  Failed   $($e.Exception.Message)" 'Red' }
             $summary = "$($updated.Count) updated"
             if ($asDependency) { $summary += " ($asDependency as dependencies)" }

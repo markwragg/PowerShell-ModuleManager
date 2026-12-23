@@ -41,6 +41,7 @@ function Invoke-MMElevatedAction {
         }
 
         $env:PSModulePath = $request.PSModulePath
+        if ($request.ContainsKey('SettingsPath')) { $env:MODULEMANAGER_SETTINGS_PATH = $request.SettingsPath }
         $script:MMLoadedModule = @($request.Loaded)
         foreach ($k in $request.Gallery.Keys) { $script:MMGalleryCache[$k] = $request.Gallery[$k] }
 
