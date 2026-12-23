@@ -97,3 +97,48 @@ Describe 'Uninstall-ManagedModule' {
         }
     }
 }
+
+Describe 'Uninstall-ManagedModule with versions it will not remove' {
+
+    BeforeEach { Reset-FakeModules }
+
+    It 'Keeps what a loaded module depends on when both are named' {
+        Mock -ModuleName ModuleManager Get-MMScope { 'CurrentUser' }
+        $base = Join-Path $script:UserRoot 'MMDependent' | Join-Path -ChildPath '1.0.0'
+        InModuleScope ModuleManager -Parameters @{ Base = $base } {
+            $script:MMLoadedModule = @([pscustomobject]@{ Name = 'MMDependent'; Version = [version]'1.0.0'; ModuleBase = $Base; PrivateData = $null })
+        }
+        try {
+            Uninstall-ManagedModule MMDependent, MMGamma -Confirm:$false -ErrorAction SilentlyContinue -ErrorVariable errs
+            (Get-ManagedModule MMDependent, MMGamma).Name | Should -Be @('MMDependent', 'MMGamma')
+            @($errs | Where-Object { $_.FullyQualifiedErrorId -like 'ModuleManager.HasDependents*' }).Count | Should -Be 1
+        }
+        finally { InModuleScope ModuleManager { $script:MMLoadedModule = $null } }
+    }
+
+    It 'Keeps what a version installed for all users depends on when not elevated' {
+        # MMRoll 1.0.0, for all users, needs MMRoll.Core 1.0.0, for the current user.
+        New-FakeModule $script:OtherRoot 'MMRoll' '1.0.0' -Repository PSGallery -Dependency 'MMRoll.Core|[1.0.0]' | Out-Null
+        New-FakeModule $script:OtherRoot 'MMRoll' '2.0.0' -Repository PSGallery -Dependency @() | Out-Null
+        foreach ($v in '1.0.0', '2.0.0') { New-FakeModule $script:UserRoot 'MMRoll.Core' $v -Repository PSGallery -Dependency @() | Out-Null }
+        Mock -ModuleName ModuleManager Get-MMScope { if ($Path -like '*other*') { 'AllUsers' } else { 'CurrentUser' } }
+        Mock -ModuleName ModuleManager Test-MMIsAdmin { $false }
+        Mock -ModuleName ModuleManager Test-MMWindowsOwned { $false }
+
+        Uninstall-ManagedModule MMRoll*, MMRoll.Core -Version 1.0.0 -Confirm:$false -ErrorAction SilentlyContinue
+        (Get-ManagedModule MMRoll.Core).Versions | Should -Be @('2.0.0', '1.0.0')
+        Uninstall-ManagedModule MMRoll* -OldVersions -Confirm:$false -ErrorAction SilentlyContinue -WarningAction SilentlyContinue
+        (Get-ManagedModule MMRoll.Core).Versions | Should -Be @('2.0.0', '1.0.0')
+
+        # Elevated, both go.
+        Mock -ModuleName ModuleManager Test-MMIsAdmin { $true }
+        Uninstall-ManagedModule MMRoll* -OldVersions -Confirm:$false
+        (Get-ManagedModule MMRoll.Core).Versions | Should -Be @('2.0.0')
+    }
+
+    It 'Removes nothing with -OldVersions when nothing is piped to it' {
+        Mock -ModuleName ModuleManager Get-MMScope { 'CurrentUser' }
+        @() | Uninstall-ManagedModule -OldVersions -Confirm:$false
+        (Get-ManagedModule MMAlpha).VersionCount | Should -Be 4
+    }
+}

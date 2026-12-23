@@ -23,7 +23,10 @@ function Get-MMOldVersion {
         [string[]]$Exclude,
         [int]$Keep = 1,
         [string[]]$Scope,
-        [switch]$Force
+        [switch]$Force,
+        # Versions installed for all users can't be removed by this session, so what they depend on
+        # is kept. They're still returned as Removable, for the caller to say why they aren't removed.
+        [switch]$NoAdmin
     )
 
     $result = [pscustomobject]@{ Removable = @(); System = @(); Loaded = @(); Required = @() }
@@ -49,7 +52,8 @@ function Get-MMOldVersion {
     # versions each older Az rollup pins.
     $requiredKeys = @{}
     if (-not $Force) {
-        $result.Required = @(Get-MMRequiredInstallation -Removing $candidates.ToArray() -AllInstallation $Installation)
+        $result.Required = @(Get-MMRequiredInstallation -AllInstallation $Installation `
+                -Removing @($candidates | Where-Object { -not ($NoAdmin -and $_.Scope -eq 'AllUsers') }))
         foreach ($k in $result.Required) { $requiredKeys[(Get-MMPathKey $k.Installation.ModuleBase)] = $true }
     }
     $result.Removable = @($candidates | Where-Object { -not $requiredKeys.ContainsKey((Get-MMPathKey $_.ModuleBase)) })

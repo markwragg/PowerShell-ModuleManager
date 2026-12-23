@@ -25,6 +25,11 @@ Describe 'Update-MMTuiVisible' {
             $s.Filter = 'N:gam'; Update-MMTuiVisible $s; $s.Visible.Name | Should -Be 'MMGamma'
             $s.Filter = 'd:fake'; Update-MMTuiVisible $s; $s.Visible.Count | Should -Be 4
             $s.Filter = 'd:'; Update-MMTuiVisible $s; $s.Visible.Count | Should -Be 4
+            # Wildcards work, and text that isn't a valid pattern is matched as it is.
+            $s.Filter = 'n:MM*mma'; Update-MMTuiVisible $s; $s.Visible.Name | Should -Be 'MMGamma'
+            foreach ($text in '[', 'n:[', 'd:[a') { $s.Filter = $text; { Update-MMTuiVisible $s } | Should -Not -Throw; $s.Visible.Count | Should -Be 0 }
+            ($s.Rows | Where-Object Name -EQ 'MMGamma').Info.Description = 'Has [brackets'
+            $s.Filter = 'd:[brack'; Update-MMTuiVisible $s; $s.Visible.Name | Should -Be 'MMGamma'
             $s.Filter = ''; $s.View = 2; Update-MMTuiVisible $s
             $s.Visible.Name | Should -Be 'MMAlpha'
             $s.View = 0

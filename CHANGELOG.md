@@ -1,5 +1,14 @@
 # Change Log
 
+## !Deploy
+
+* [feature] `Get-ManagedModuleReleaseNote` fetches several modules' release notes at once, which is about twice as fast for many modules.
+* [fix] Piping nothing to `Update-ManagedModule` or `Uninstall-ManagedModule -OldVersions` acted on every module. They now do nothing.
+* [fix] `Get-ManagedModuleUpdate -NoMajor | Update-ManagedModule` installed new major versions. It now installs the versions listed.
+* [fix] `Uninstall-ManagedModule` could remove a dependency of a module it then couldn't remove, because that was loaded or needed administrator rights.
+* [fix] `Set-ManagedModuleHold` and `Remove-ManagedModuleHold` lost existing holds when the settings file couldn't be read. They now stop with an error, and one bad hold no longer stops the others applying.
+* [fix] Typing `[` in the terminal UI's filter closed it with an error.
+
 ## [1.2.0] - 2026-12-19
 
 * [feature] `Get-ManagedModuleReleaseNote` gets the release notes of every version an update brings, newest first, as the terminal UI's N key shows them. Pipe `Get-ManagedModuleUpdate -Outdated` to it, or give `-FromVersion` and `-ToVersion`. Notes that are only a link to a change log on GitHub are replaced with that version's section of it.

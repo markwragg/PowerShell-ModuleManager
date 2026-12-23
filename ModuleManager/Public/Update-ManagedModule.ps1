@@ -8,6 +8,10 @@ function Update-ManagedModule {
         Get-ManagedModuleUpdate where available) and installs the newest version alongside
         the existing ones. Modules that are already up to date are skipped.
 
+        Given the results of Get-ManagedModuleUpdate from the pipeline, it installs the versions
+        they list, so what was asked for there (such as -NoMajor) applies here too. With
+        -Repository, -IncludePrerelease, -NoMajor or -IgnoreHold here, the modules are checked again.
+
         By default the new version is installed into the same scope as the newest
         version you already have. Installing for AllUsers requires an elevated session.
 
@@ -128,11 +132,27 @@ function Update-ManagedModule {
         [switch]$PassThru
     )
 
-    begin { $names = [System.Collections.Generic.List[string]]::new() }
-    process { foreach ($n in $Name) { $names.Add($n) } }
+    begin {
+        $names = [System.Collections.Generic.List[string]]::new()
+        # Results piped from Get-ManagedModuleUpdate, used as they are unless this command is given
+        # its own options for which version to install.
+        $piped = [System.Collections.Generic.List[object]]::new()
+        $recheck = $Repository -or $IncludePrerelease -or $NoMajor -or $IgnoreHold
+    }
+    process {
+        # $_ is only this command's own input when something is piped to it.
+        if (-not $recheck -and $MyInvocation.ExpectingInput -and $_ -and $_.PSObject.TypeNames -contains 'ModuleManager.ModuleUpdate') {
+            if (-not $Exclude -or -not (Test-MMNameMatch -Name $_.Name -Pattern $Exclude)) { $piped.Add($_) }
+            return
+        }
+        foreach ($n in $Name) { $names.Add($n) }
+    }
     end {
-        $updates = @(Get-ManagedModuleUpdate -Name $names -Exclude $Exclude -Repository $Repository -IncludePrerelease:$IncludePrerelease `
-                -NoMajor:$NoMajor -IgnoreHold:$IgnoreHold)
+        $updates = @($piped)
+        if ($names.Count) {
+            $updates += @(Get-ManagedModuleUpdate -Name $names -Exclude $Exclude -Repository $Repository -IncludePrerelease:$IncludePrerelease `
+                    -NoMajor:$NoMajor -IgnoreHold:$IgnoreHold)
+        }
         $pending = [System.Collections.Generic.List[object]]::new()
         foreach ($u in $updates) {
             switch ($u.Status) {
@@ -188,13 +208,19 @@ function Update-ManagedModule {
             foreach ($u in $pending) {
                 $latest = $u.LatestVersion
 
-                # An earlier install in this run may already have installed this as a dependency.
-                if ($updated.Count) {
+                # An earlier install in this run may already have installed this as a dependency, or
+                # it may have been updated since the piped result was made.
+                if ($updated.Count -or $piped.Contains($u)) {
                     $bound = ConvertTo-MMVersionBound $latest
                     $now = @(Get-MMSortedInstallation @(Get-MMInstalledVersion -Name $u.Name))
                     if ($now.Count -and (Compare-MMVersion $now[0].ModuleVersion $now[0].Prerelease $bound.Version $bound.Prerelease) -ge 0) {
                         $by = 'an earlier update'
                         if ($updated.Contains($u.Name) -and $updated[$u.Name].DependencyOf) { $by = $updated[$u.Name].DependencyOf }
+                        if (-not $updated.Count) {
+                            Write-Verbose "$($u.Name) $($now[0].Version) is already installed; skipping."
+                            $done++
+                            continue
+                        }
                         Write-Verbose "$($u.Name) $($now[0].Version) was already installed as a dependency of $by; skipping."
                         if (-not $updated.Contains($u.Name)) {
                             $updated[$u.Name] = [pscustomobject]@{ Name = $u.Name; Version = $now[0].Version; DependencyOf = $by }

@@ -189,7 +189,11 @@ function Uninstall-ManagedModule {
     }
     end {
         if ($OldVersions) {
-            if ($names.Count -eq 0) { $names.Add('*') }
+            if ($names.Count -eq 0) {
+                # Nothing piped (such as from a filter that matched nothing) isn't every module.
+                if ($MyInvocation.ExpectingInput) { return }
+                $names.Add('*')
+            }
             $removed = Remove-MMOldVersion -Name $names.ToArray() -Exclude $Exclude -Keep $Keep -Scope $Scope -Force:$Force -Tally $tally -Cmdlet $PSCmdlet
             if ($PassThru) { $removed }
             Write-MMRemovalSummary -Tally $tally -Cmdlet $PSCmdlet
@@ -199,9 +203,13 @@ function Uninstall-ManagedModule {
 
         # Block removing versions that modules staying installed depend on (checked against the
         # version ranges they need, so removing an exact version that something pins is blocked too).
+        # Versions Remove-MMInstallation will refuse to remove (loaded, or needing administrator, say)
+        # stay installed too, so what they depend on is kept.
         $blocked = @{}
         if (-not $Force) {
-            foreach ($k in (Get-MMRequiredInstallation -Removing $targets.ToArray() -AllInstallation $all)) {
+            $noAdmin = Test-MMRemovalNeedsAdmin
+            $going = @($targets | Where-Object { $_.Scope -ne 'System' -and -not $_.IsLoaded -and -not ($noAdmin -and $_.Scope -eq 'AllUsers') })
+            foreach ($k in (Get-MMRequiredInstallation -Removing $going -AllInstallation $all)) {
                 $i = $k.Installation
                 $blocked[(Get-MMPathKey $i.ModuleBase)] = $true
                 Write-Error -Message "Not removing $($i.Name) $($i.Version) because it is required by: $(Format-MMRequiredBy $k.RequiredBy). Use -Force to remove it anyway." `
