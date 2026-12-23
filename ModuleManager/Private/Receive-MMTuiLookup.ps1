@@ -45,6 +45,7 @@ function Receive-MMTuiLookup {
         $count = @($State.Rows | Where-Object Status -EQ 'UpdateAvailable').Count
         $failed = @($State.Rows | Where-Object Status -EQ 'Error')
         $text = "Update check complete: $count update(s) available."
+        if ($State.LookupMessage) { $text = $State.LookupMessage }
         $style = 'Green'
         if ($failed) {
             # Say why, so a problem that fails every lookup (such as a missing package provider) is clear.

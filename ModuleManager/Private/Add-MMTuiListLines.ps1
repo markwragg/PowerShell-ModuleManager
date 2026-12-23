@@ -102,6 +102,8 @@ function Add-MMTuiListLines {
             $typeInfo = $script:MMStatusDisplay["$($row.UpdateType)Update"]
             if ($typeInfo) { $statusInfo = $typeInfo }
         }
+        # Held shows on its own only when there's a newer version the hold keeps it from.
+        if ($row.Status -eq 'UpToDate' -and (Test-MMTuiHeld $row)) { $statusInfo = @("$($statusInfo[0]), held", $statusInfo[1]) }
         # The Latest column is coloured like the row's own update (before a collapsed family's count replaces it).
         $latestStyle = $null
         if ($row.Status -eq 'UpdateAvailable') { $latestStyle = $statusInfo[1] }

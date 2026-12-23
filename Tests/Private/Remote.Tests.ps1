@@ -172,6 +172,29 @@ Describe 'Managing modules on a remote computer' {
         }
     }
 
+    It 'Holds and releases modules on the remote computer' {
+        $s = New-RemoteState
+        $path = Join-Path $script:TestRoot 'remote-settings.json'
+        InModuleScope ModuleManager -Parameters @{ S = $s; Path = $path } {
+            $null = Invoke-MMRemote -Remote $S.Remote -ArgumentList $Path -ScriptBlock { param($Path) $env:MODULEMANAGER_SETTINGS_PATH = $Path }
+            Mock Start-MMTuiLookup {}
+            foreach ($r in $S.Rows) { $r.Selected = $r.Name -in 'MMAlpha', 'MMGamma' }
+            Request-MMTuiHold $S (Get-MMTuiTarget $S)
+            Invoke-MMTuiKey $S (ConvertTo-MMTuiKeyInfo 'M')
+            $S.Message | Should -BeLike 'Held 2 modules at their major versions*'
+            $saved = ([IO.File]::ReadAllText($Path) | ConvertFrom-Json).Holds
+            @($saved | ForEach-Object { "$($_.Name)|$($_.Version)" }) | Sort-Object | Should -Be @('MMAlpha|2.*', 'MMGamma|3.*')
+
+            Request-MMTuiHold $S @($S.Rows | Where-Object Name -In 'MMAlpha', 'MMGamma')
+            $S.Confirm.Prompt | Should -BeLike 'Release 2 hold(s): *'
+            Invoke-MMTuiKey $S (ConvertTo-MMTuiKeyInfo 'Y')
+            $S.Message | Should -Be 'Released 2 holds.'
+            @(([IO.File]::ReadAllText($Path) | ConvertFrom-Json).Holds).Count | Should -Be 0
+        }
+        # This computer's holds aren't touched.
+        Test-Path $env:MODULEMANAGER_SETTINGS_PATH | Should -BeFalse
+    }
+
     It "Doesn't offer to unload a version that's loaded remotely" {
         $s = New-RemoteState
         InModuleScope ModuleManager -Parameters @{ S = $s } {

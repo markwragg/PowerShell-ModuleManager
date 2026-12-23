@@ -13,7 +13,12 @@ function New-MMTuiState {
         Visible      = @()
         Gallery      = @{}
         Job          = $null
+        # Shown when the repository check is done, if there is one (see Start-MMTuiLookup).
+        LookupMessage = ''
         Mode         = 'list'
+        # The help screen (?): its first line shown, and the mode to go back to.
+        HelpTop      = 0
+        HelpReturn   = 'list'
         Cursor       = 0
         Top          = 0
         CurrentName  = $null

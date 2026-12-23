@@ -100,6 +100,10 @@ Az.Accounts                          5.4.0            5.5.5            UpdateAva
 ...
 ```
 
+Press Tab to complete installed module names, their versions (after `-Name`), held names and registered repositories, such as
+`Update-ManagedModule Az.Acc<Tab>` or `Uninstall-ManagedModule Pester -Version <Tab>`. Once ModuleManager is loaded, that is: PowerShell
+loads it the first time you use one of its commands, or with `Import-Module ModuleManager`.
+
 ## Cmdlets
 
 | Cmdlet | Synopsis |
@@ -191,7 +195,7 @@ The update check runs in the background, so you can use the list while it fills 
 is available: **Major update** (such as 1.x to 2.0), with its latest version, in bold magenta, as it's the kind most likely to break scripts,
 **Minor update** or **Patch update**. A module held
 back by `Set-ManagedModuleHold` shows as **Held** when there's a newer version it's kept from, and its details
-view says what the hold is.
+view says what the hold is. An up-to-date module that's held shows as **Up to date, held**.
 
 | Key | Module list | Details view (Enter) |
 | --- | --- | --- |
@@ -205,6 +209,7 @@ view says what the hold is.
 | X / Del | Uninstall everything selected: modules (all versions) and versions | Uninstall the selected versions, of every module |
 | M | Move everything selected (or the current module) to the other scope: CurrentUser to AllUsers or back. Needs administrator rights (see below) | Move the selected versions (or the current one) to the other scope |
 | O | Remove old versions, keeping the newest | Same, for this module |
+| H | Hold the selected modules (or the current one) back from updates: **y** altogether, or **m** to still update within the major version installed. If they're all held already, releases them | Same, for this module |
 | P | | Open the module's project page (or its PowerShell Gallery page) in the browser |
 | N | Show the release notes of the module's update in the output pane: every version after the one installed, newest first (or the latest version's, with no update) | Same |
 | L | Show or hide the output pane | Same |
@@ -217,6 +222,7 @@ view says what the hold is.
 | G | Turn grouping of module families on or off (the help bar says `ungroup` or `group`) | |
 | R | Rescan and re-check the repositories | |
 | Esc | Close the output pane, then clear the selection, then the filter | Back to the list |
+| ? | Show every key and what it does (F1 does too). The help bar at the bottom shows as many as fit | Same |
 | Q | Quit (Ctrl+C while an operation is running stops it first) | Back to the list |
 
 The details view shows each version's size, with the total, and links to the module's project page and its
@@ -233,6 +239,10 @@ clicks are ignored while it's shown). The wheel scrolls the list, the details vi
 pointer is over it. Right-click hides the output pane (or click `L hide` in its header, and `[` or `]` to scroll
 it). While modman has the mouse, hold Shift to select text in the terminal, or start it with `-NoMouse` to leave
 the mouse to the terminal.
+
+Holds set with H are the same ones `Set-ManagedModuleHold` sets, so they apply to `Update-ManagedModule` too. Use that
+command to hold a module at other versions, or to give a reason. A module held by a pattern, such as `Az.*`, is released by
+removing that hold, for every module it covers; the confirmation says how many.
 
 Every action asks for confirmation first, then runs in the background with its progress bar, output, warnings
 and errors in a pane at the bottom of the screen. The list stays on screen and you can keep browsing while it

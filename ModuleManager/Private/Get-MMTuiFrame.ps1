@@ -16,7 +16,7 @@ function Get-MMTuiFrame {
     # Output pane (see Add-MMTuiLogLines): about 40% of the screen, leaving the list at least
     # 5 rows. Too small a window and it isn't shown; the status line still reports progress.
     $paneHeight = 0
-    if ($State.LogOpen) {
+    if ($State.LogOpen -and $State.Mode -ne 'help') {
         $paneHeight = [Math]::Min([Math]::Max(6, [int]($h * 0.4)), $listHeight - 5)
         if ($paneHeight -lt 3) { $paneHeight = 0 }
         $listHeight -= $paneHeight
@@ -105,7 +105,8 @@ function Get-MMTuiFrame {
     }
     $lines.Add((Format-MMTuiLine $title $w 'Title'))
 
-    if ($State.Mode -eq 'details' -or ($State.Mode -eq 'confirm' -and $State.Confirm.ReturnMode -eq 'details')) {
+    if ($State.Mode -eq 'help') { Add-MMTuiHelpLines -State $State -Lines $lines -Width $w -ListHeight $listHeight }
+    elseif ($State.Mode -eq 'details' -or ($State.Mode -eq 'confirm' -and $State.Confirm.ReturnMode -eq 'details')) {
         Add-MMTuiDetailLines -State $State -Lines $lines -Width $w -ListHeight $listHeight
     }
     else {
@@ -136,19 +137,24 @@ function Get-MMTuiFrame {
         default { $lines.Add((Format-MMTuiLine @(, @(" $($State.Message)", $State.MessageStyle)) $w)) }
     }
 
-    # --- Help bar
-    if ($State.Mode -eq 'details' -or ($State.Mode -eq 'confirm' -and $State.Confirm.ReturnMode -eq 'details')) {
+    # --- Help bar. When it doesn't all fit, the keys in $spare are left out, first to last: ? lists
+    # every key.
+    $spare = @()
+    if ($State.Mode -eq 'help') { $keys = @('Up/Dn', 'scroll', 'Esc', 'back') }
+    elseif ($State.Mode -eq 'details' -or ($State.Mode -eq 'confirm' -and $State.Confirm.ReturnMode -eq 'details')) {
         # X acts on the versions selected (of any module), if there are some.
         $uninstall = 'uninstall'; $move = 'move scope'
         if ($State.DSelected.Count) { $uninstall = 'uninstall selected'; $move = 'move selected' }
-        $keys = @('Up/Dn', 'move', 'Space', 'select', 'X', $uninstall, 'M', $move, 'O', 'remove old', 'U', 'update')
+        $hold = if (Test-MMTuiHeld $State.Detail) { 'release hold' } else { 'hold' }
+        $keys = @('Up/Dn', 'move', 'Space', 'select', 'X', $uninstall, 'M', $move, 'O', 'remove old', 'U', 'update', 'H', $hold)
         # P opens the project page (or the gallery page), when the module has one.
         $links = Get-MMTuiDetailLink $State
         if ($links.Project) { $keys += 'P', 'project page' } elseif ($links.Gallery) { $keys += 'P', 'gallery page' }
         # N shows the latest version's release notes, when the repository has them.
         $result = $State.Detail.Result
         if ($result -and $result.PSObject.Properties['ReleaseNotes'] -and $result.ReleaseNotes) { $keys += 'N', 'release notes' }
-        $keys += 'L', 'output', 'Esc', 'back'
+        $keys += 'L', 'output', '?', 'help', 'Esc', 'back'
+        $spare = 'Up/Dn', 'L', 'P', 'N', 'H', 'M', 'O', 'Space', 'X', 'U'
     }
     else {
         # U and O act on the selected modules, and X on selected modules and versions, if there are some.
@@ -156,10 +162,26 @@ function Get-MMTuiFrame {
         if ($selCount) { $update = 'update selected'; $removeOld = 'remove old from selected' }
         if ($selCount -or $State.DSelected.Count) { $uninstall = 'uninstall selected'; $move = 'move selected' }
         $selectAll = if ($State.Views[$State.View] -eq 'Multiple versions') { 'select old' } else { 'select updates' }
+        # H releases the module under the cursor if it's held (or the selected ones, if they all are).
+        $hold = 'hold'
+        $holdRows = @()
+        if ($selCount) { $holdRows = @($State.Rows | Where-Object Selected) } elseif ($State.Visible.Count) { $holdRows = @($State.Visible[$State.Cursor]) }
+        if ($holdRows -and -not @($holdRows | Where-Object { -not (Test-MMTuiHeld $_) })) { $hold = 'release hold' }
         # G says what pressing it does.
         $group = if ($State.Group) { 'ungroup' } else { 'group' }
         $keys = @('Up/Dn', 'move', 'Space', 'select', 'A', $selectAll, 'Enter', 'details', 'U', $update, 'X', $uninstall,
-            'M', $move, 'O', $removeOld, 'L', 'output', '/', 'filter', 'V', 'view', 'S', 'sort', 'C', 'scope', 'G', $group, 'R', 'refresh', 'Q', 'quit')
+            'M', $move, 'O', $removeOld, 'H', $hold, 'L', 'output', '/', 'filter', 'V', 'view', 'S', 'sort', 'C', 'scope', 'G', $group, 'R', 'refresh', '?', 'help', 'Q', 'quit')
+        $spare = 'Up/Dn', 'L', 'G', 'C', 'S', 'R', 'H', 'M', 'O', 'V', 'A', 'X', '/', 'Space', 'Enter', 'U'
+    }
+    # Each takes a space before it, one after the key and one after what it does.
+    $length = 0
+    for ($i = 0; $i -lt $keys.Count; $i += 2) { $length += $keys[$i].Length + $keys[$i + 1].Length + 3 }
+    foreach ($name in $spare) {
+        if ($length -le $w) { break }
+        $at = [array]::IndexOf($keys, $name)
+        if ($at -lt 0) { continue }
+        $length -= $name.Length + $keys[$at + 1].Length + 3
+        $keys = @(for ($i = 0; $i -lt $keys.Count; $i++) { if ($i -ne $at -and $i -ne $at + 1) { $keys[$i] } })
     }
     $help = @()
     $x = 0

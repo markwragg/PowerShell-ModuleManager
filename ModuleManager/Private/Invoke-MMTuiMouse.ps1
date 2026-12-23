@@ -45,6 +45,16 @@ function Invoke-MMTuiMouse {
         }
         return
     }
+    # The help screen: the wheel scrolls it, right-click goes back, and the help bar's keys can be clicked.
+    if ($State.Mode -eq 'help') {
+        if ($wheel) { $State.HelpTop = [Math]::Max(0, $State.HelpTop + $wheel) }
+        elseif ($rightClick) { $State.Mode = $State.HelpReturn }
+        elseif ($y -eq $layout.HelpY) {
+            $hit = @($layout.Help | Where-Object { $x -ge $_.Start -and $x -lt $_.End }) | Select-Object -First 1
+            if ($hit) { Invoke-MMTuiKey -State $State -Key $hit.Key }
+        }
+        return
+    }
     $overPane = $layout.LogRows -and $y -ge $layout.LogTop -and $y -lt $layout.LogTop + $layout.LogRows
     # Right-click hides the output pane: when it's over the pane, or in the list (where it does nothing
     # else). Otherwise, in the details view, it goes back to the list. It isn't Esc in the list, as Esc

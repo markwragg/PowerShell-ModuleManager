@@ -1,5 +1,11 @@
 # Change Log
 
+## !Deploy 1.3.0
+
+* [feature] In the terminal UI, H holds the selected modules back from updates, altogether or within their major version, or releases them if they're held. An up-to-date module that's held now shows as "Up to date, held".
+* [feature] In the terminal UI, ? lists every key. The help bar now leaves out the less common keys when they don't all fit, rather than cutting it short.
+* [feature] Tab completes installed module names, versions, holds and repositories.
+
 ## [1.2.2] - 2026-12-23
 
 * [fix] Repositories registered, changed or removed during a session are now noticed, without reloading the module.

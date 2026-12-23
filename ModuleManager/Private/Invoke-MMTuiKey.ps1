@@ -33,6 +33,18 @@ function Invoke-MMTuiKey {
         }
     }
 
+    if ($State.Mode -eq 'help') {
+        # Ctrl+C quits from here too, asking first if something is running.
+        if (-not $ctrlC) { Invoke-MMTuiHelpKey -State $State -Key $Key; return }
+        $State.Mode = 'list'
+    }
+    elseif ($c -eq '?' -or $k -eq [ConsoleKey]::F1) {
+        $State.HelpReturn = $State.Mode
+        $State.HelpTop = 0
+        $State.Mode = 'help'
+        return
+    }
+
     # Output pane keys work in the list and the details view.
     switch ($c) {
         'l' {
@@ -179,6 +191,7 @@ function Invoke-MMTuiKey {
             Set-MMTuiMessage $State 'Rescanned modules; checking repositories...'
         }
         'u' { Request-MMTuiUpdate $State (Get-MMTuiTarget $State) }
+        'h' { Request-MMTuiHold $State (Get-MMTuiTarget $State) }
         'x' { Request-MMTuiUninstall $State }
         'm' { Request-MMTuiMove $State }
         'o' { Request-MMTuiRemoveOld $State (Get-MMTuiTarget $State) }
