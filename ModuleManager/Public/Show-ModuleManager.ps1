@@ -8,6 +8,8 @@ function Show-ModuleManager {
         repository, how many versions are installed and where. The update check runs in the
         background, so you can use the list straight away.
 
+        Press ? (or F1) for a list of the keys. The help bar shows the ones that fit.
+
         Keys (module list):
           Up/Down, PgUp/PgDn, Home/End   Move
           Space                          Select / deselect module (a collapsed family: all of it)

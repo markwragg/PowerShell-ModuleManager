@@ -15,6 +15,7 @@ function ConvertTo-MMTuiKeyInfo {
         '^Enter$' { [ConsoleKeyInfo]::new([char]13, [ConsoleKey]::Enter, $false, $false, $false); break }
         '^Esc$' { [ConsoleKeyInfo]::new([char]27, [ConsoleKey]::Escape, $false, $false, $false); break }
         '^/$' { [ConsoleKeyInfo]::new('/', [ConsoleKey]::Oem2, $false, $false, $false); break }
+        '^\?$' { [ConsoleKeyInfo]::new('?', [ConsoleKey]::Oem2, $true, $false, $false); break }
         '^\[$' { [ConsoleKeyInfo]::new('[', [ConsoleKey]::Oem4, $false, $false, $false); break }
         '^\]$' { [ConsoleKeyInfo]::new(']', [ConsoleKey]::Oem6, $false, $false, $false); break }
         '^[A-Za-z]$' {

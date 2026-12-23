@@ -15,6 +15,6 @@ function Sync-MMTuiDetail {
     }
     else {
         $State.Detail = $null
-        $State.Mode = 'list'
+        if ($State.Mode -eq 'help') { $State.HelpReturn = 'list' } else { $State.Mode = 'list' }
     }
 }

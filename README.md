@@ -100,6 +100,10 @@ Az.Accounts                          5.4.0            5.5.5            UpdateAva
 ...
 ```
 
+Press Tab to complete installed module names, their versions (after `-Name`), held names and registered repositories, such as
+`Update-ManagedModule Az.Acc<Tab>` or `Uninstall-ManagedModule Pester -Version <Tab>`. Once ModuleManager is loaded, that is: PowerShell
+loads it the first time you use one of its commands, or with `Import-Module ModuleManager`.
+
 ## Cmdlets
 
 | Cmdlet | Synopsis |
@@ -218,6 +222,7 @@ view says what the hold is. An up-to-date module that's held shows as **Up to da
 | G | Turn grouping of module families on or off (the help bar says `ungroup` or `group`) | |
 | R | Rescan and re-check the repositories | |
 | Esc | Close the output pane, then clear the selection, then the filter | Back to the list |
+| ? | Show every key and what it does (F1 does too). The help bar at the bottom shows as many as fit | Same |
 | Q | Quit (Ctrl+C while an operation is running stops it first) | Back to the list |
 
 The details view shows each version's size, with the total, and links to the module's project page and its

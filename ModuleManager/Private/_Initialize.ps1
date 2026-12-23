@@ -696,3 +696,29 @@ namespace ModuleManager
     }
 }
 '@
+
+# Tab completion: what each command's arguments are (see Get-MMArgumentCompletion). Not Restore-ManagedModule's
+# names, as those are in its file and mostly not installed.
+$script:MMCompletion = @(
+    @{ Kind = 'Name'; Parameter = 'Name', 'Exclude'; Command = 'Get-ManagedModule', 'Get-ManagedModuleUpdate', 'Get-ManagedModuleLocation', 'Get-ManagedModuleReleaseNote',
+        'Update-ManagedModule', 'Uninstall-ManagedModule', 'Move-ManagedModule', 'Test-ManagedModule', 'Export-ManagedModule', 'Show-ModuleManager'
+    }
+    @{ Kind = 'Name'; Parameter = 'Name'; Command = 'Set-ManagedModuleHold' }
+    @{ Kind = 'Hold'; Parameter = 'Name'; Command = 'Get-ManagedModuleHold', 'Remove-ManagedModuleHold' }
+    @{ Kind = 'Version'; Parameter = 'Version'; Command = 'Uninstall-ManagedModule', 'Move-ManagedModule' }
+    @{ Kind = 'Version'; Parameter = 'FromVersion'; Command = 'Get-ManagedModuleReleaseNote' }
+    @{ Kind = 'HoldVersion'; Parameter = 'Version'; Command = 'Set-ManagedModuleHold' }
+    @{ Kind = 'Repository'; Parameter = 'Repository'; Command = 'Get-ManagedModuleUpdate', 'Get-ManagedModuleReleaseNote', 'Update-ManagedModule', 'Restore-ManagedModule', 'Show-ModuleManager' }
+)
+# One script block for each kind, as PowerShell runs them with fixed arguments: the command, parameter,
+# word typed, command's syntax tree and the arguments typed so far.
+$script:MMCompleter = @{
+    Name        = { Get-MMArgumentCompletion -Kind Name -Word $args[2] -Bound $args[4] }
+    Hold        = { Get-MMArgumentCompletion -Kind Hold -Word $args[2] -Bound $args[4] }
+    Version     = { Get-MMArgumentCompletion -Kind Version -Word $args[2] -Bound $args[4] }
+    HoldVersion = { Get-MMArgumentCompletion -Kind HoldVersion -Word $args[2] -Bound $args[4] }
+    Repository  = { Get-MMArgumentCompletion -Kind Repository -Word $args[2] -Bound $args[4] }
+}
+foreach ($completion in $script:MMCompletion) {
+    foreach ($parameter in $completion.Parameter) { Register-ArgumentCompleter -CommandName $completion.Command -ParameterName $parameter -ScriptBlock $script:MMCompleter[$completion.Kind] }
+}

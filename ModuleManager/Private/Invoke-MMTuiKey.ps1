@@ -33,6 +33,18 @@ function Invoke-MMTuiKey {
         }
     }
 
+    if ($State.Mode -eq 'help') {
+        # Ctrl+C quits from here too, asking first if something is running.
+        if (-not $ctrlC) { Invoke-MMTuiHelpKey -State $State -Key $Key; return }
+        $State.Mode = 'list'
+    }
+    elseif ($c -eq '?' -or $k -eq [ConsoleKey]::F1) {
+        $State.HelpReturn = $State.Mode
+        $State.HelpTop = 0
+        $State.Mode = 'help'
+        return
+    }
+
     # Output pane keys work in the list and the details view.
     switch ($c) {
         'l' {
